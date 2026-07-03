@@ -1,6 +1,19 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 
 // The sidebar collapses to a hamburger + drawer below md (768px).
+
+async function expectMainChildCentered(page: Page) {
+  const mainBox = await page.locator("main").boundingBox();
+  const childBox = await page.locator("main > *").first().boundingBox();
+
+  expect(mainBox).not.toBeNull();
+  expect(childBox).not.toBeNull();
+
+  const mainCenter = mainBox!.x + mainBox!.width / 2;
+  const childCenter = childBox!.x + childBox!.width / 2;
+
+  expect(Math.abs(childCenter - mainCenter)).toBeLessThanOrEqual(1);
+}
 
 test.describe("responsive sidebar", () => {
   test("mobile shows a hamburger; the drawer opens and navigates", async ({ page }) => {
@@ -32,5 +45,14 @@ test.describe("responsive sidebar", () => {
         .getByRole("complementary", { name: "Sidebar" })
         .getByRole("link", { name: "Prompt Optimizer", exact: true })
     ).toBeVisible();
+  });
+
+  test("desktop centers dashboard and tool pages in the content column", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+
+    for (const path of ["/", "/tools/meeting-notes", "/tools/tasks"]) {
+      await page.goto(path);
+      await expectMainChildCentered(page);
+    }
   });
 });
