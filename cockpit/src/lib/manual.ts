@@ -58,7 +58,7 @@ export const MANUAL: Record<string, ManualEntry> = {
     examples: ["Interview me about a newsletter idea", "Critique my plan", "Sharpen this into a brief"],
   },
   "/tools/smart-guide": {
-    howTo: "When a task is bigger than the local model, compose a ready-to-paste prompt on your machine, tick which facts to include (locked ones can't leave), copy or download it, then paste the answer back to save as a note or turn into tasks. Nothing is sent for you.",
+    howTo: "When a task is bigger than the local model, compose a ready-to-paste prompt on your machine, tick which facts to include (locked facts are never included in the hand-off), copy or download it, then paste the answer back to save as a note or turn into tasks. Nothing is sent for you.",
     examples: ["Hand off a tricky contract clause", "Bring a frontier answer back as tasks"],
   },
   "/tools/projects": {

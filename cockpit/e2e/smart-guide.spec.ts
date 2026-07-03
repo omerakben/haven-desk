@@ -58,22 +58,29 @@ test.describe("Smart Guide composer", () => {
     await expect(page.getByText(/One clear answer/)).toBeVisible();
   });
 
-  test("Copy writes a receipt with the correct body", async ({ page, context }) => {
+  test("Copy hands off the server-composed bundle and records a receipt", async ({ page, context }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await mockSettings(page, true);
     await mockFacts(page);
-    await page.route("**/api/smart-guide/bundle", (route) =>
-      route.fulfill({ json: { bundle: MOCK_BUNDLE, includedFactCount: 1, sensitiveSpans: [] } }),
-    );
-    await page.route("**/api/smart-guide/receipt", (route) => {
-      if (route.request().method() === "GET") return route.fulfill({ json: { receipts: [] } });
-      const body = route.request().postDataJSON() as { target: string; wordCount: number; factCount: number };
-      expect(body.target).toBe("clipboard");
-      expect(Number.isInteger(body.wordCount)).toBe(true);
-      expect(body.wordCount).toBeGreaterThan(0);
-      expect(body.factCount).toBe(1);
-      return route.fulfill({ json: { receipt: { id: "r1", createdAt: new Date().toISOString(), ...body } } });
+    // Preview calls (no `handoff`) get the plain preview shape; the Copy click
+    // sends `handoff: { target: "clipboard" }` and gets the atomic response
+    // (bundle + receipt) back — the one server call this fix consolidated.
+    await page.route("**/api/smart-guide/bundle", (route) => {
+      const body = route.request().postDataJSON() as { handoff?: { target?: string } };
+      if (!body.handoff) {
+        return route.fulfill({ json: { bundle: MOCK_BUNDLE, includedFactCount: 1, sensitiveSpans: [] } });
+      }
+      expect(body.handoff.target).toBe("clipboard");
+      return route.fulfill({
+        json: {
+          bundle: MOCK_BUNDLE,
+          includedFactCount: 1,
+          sensitiveSpans: [],
+          receipt: { id: "r1", createdAt: new Date().toISOString(), target: "clipboard", wordCount: 18, factCount: 1 },
+        },
+      });
     });
+    await page.route("**/api/smart-guide/receipt", (route) => route.fulfill({ json: { receipts: [] } }));
 
     await page.goto("/tools/smart-guide");
     await page.getByLabel("What do you need help with?").fill("Rewrite this note.");

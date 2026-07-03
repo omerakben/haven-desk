@@ -44,7 +44,8 @@ export function EnableSmartGuide({ onEnabled }: { onEnabled: () => void }) {
         <p className="mt-3 font-medium">What never leaves</p>
         <p className="mt-1 text-muted-foreground">
           Nothing is sent by the app. No link is opened for you. Facts you lock in Memory are
-          stripped before the prompt is even built, and no answer comes back on its own.
+          stripped before the prompt is even built, and no answer comes back on its own. Your
+          local backups still include locked facts, so a restore keeps them.
         </p>
         <p className="mt-3 font-medium">On macOS</p>
         <p className="mt-1 text-muted-foreground">

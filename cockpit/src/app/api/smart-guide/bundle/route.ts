@@ -1,16 +1,24 @@
 import { prisma } from "@/lib/db";
-import { composeFrontierBundle, findSensitiveSpans } from "@/lib/smartGuide";
+import { composeFrontierBundle, countWords, findSensitiveSpans } from "@/lib/smartGuide";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 // Matches the api/refine + api/result-tasks input cap.
 const MAX_TASK = 80_000;
+const MAX_TARGET = 60;
 
 // Compose the hand-off bundle SERVER-SIDE. The client sends only the task and
 // a list of fact ids — never fact text — so the vault filter here is the single
 // enforcement point: locked (neverShare) facts are stripped before any bundle
 // exists, and a client cannot assemble around the lock. No model call.
+//
+// A Copy/Download click also sends `handoff: { target }`. That turns this same
+// call into the ONE atomic hand-off: the bundle is recomposed from the ids at
+// click time (never a cached client preview, so an untick just before Copy
+// can't ship stale consent) and the receipt is written from server-computed
+// counts (never client-reported ones). A plain preview call (no `handoff` key)
+// never writes anything.
 export async function POST(req: Request) {
   const settings = await prisma.settings
     .findUnique({ where: { id: "singleton" }, select: { smartGuideEnabled: true } })
@@ -19,9 +27,10 @@ export async function POST(req: Request) {
     return Response.json({ error: "Smart Guide is turned off." }, { status: 403 });
   }
 
-  const { task, factIds } = (await req.json().catch(() => ({}))) as {
+  const { task, factIds, handoff } = (await req.json().catch(() => ({}))) as {
     task?: string;
     factIds?: string[];
+    handoff?: { target?: string };
   };
   const t = typeof task === "string" ? task : "";
   if (!t.trim()) return Response.json({ error: "Add a task to hand off." }, { status: 400 });
@@ -40,9 +49,26 @@ export async function POST(req: Request) {
     : [];
 
   const bundle = composeFrontierBundle({ task: t, facts });
-  return Response.json({
-    bundle,
-    includedFactCount: facts.length,
-    sensitiveSpans: findSensitiveSpans(t),
+  const includedFactCount = facts.length;
+  const sensitiveSpans = findSensitiveSpans(t);
+
+  // No `handoff` key: a debounced preview render. Never persists anything.
+  if (!handoff) {
+    return Response.json({ bundle, includedFactCount, sensitiveSpans });
+  }
+
+  const rawTarget = typeof handoff.target === "string" ? handoff.target.trim() : "";
+  if (!rawTarget) {
+    return Response.json({ error: "Missing hand-off target." }, { status: 400 });
+  }
+  const target = rawTarget.slice(0, MAX_TARGET);
+
+  // No `.catch` here on purpose: a failed receipt write fails the whole
+  // hand-off (surfaces to the caller as a 500) rather than silently losing the
+  // record of what left the machine.
+  const receipt = await prisma.handoffReceipt.create({
+    data: { target, wordCount: countWords(bundle), factCount: includedFactCount },
   });
+
+  return Response.json({ bundle, includedFactCount, sensitiveSpans, receipt });
 }

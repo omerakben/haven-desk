@@ -46,6 +46,7 @@ export function SmartGuideComposer() {
   const [receipts, setReceipts] = useState<Receipt[]>([]);
   const [pasteBack, setPasteBack] = useState("");
   const [savedNote, setSavedNote] = useState(false);
+  const [inFlight, setInFlight] = useState(false);
   const busyRef = useRef(false);
 
   // Candidate facts — client-fetched (hermetic for e2e), filtered to active.
@@ -146,37 +147,63 @@ export function SmartGuideComposer() {
     });
   }
 
-  async function writeReceipt(target: string) {
+  // ONE atomic server call per hand-off: the bundle is recomposed from the
+  // current checkboxes at click time (never the cached preview — an untick
+  // just before Copy can't ship stale consent) and the receipt is written from
+  // server-computed counts (a client can't lie about what actually left). The
+  // preview above stays in sync with whatever this call returns.
+  async function handOff(target: "clipboard" | "download") {
+    if (!bundle || inFlight) return;
+    setInFlight(true);
     try {
-      const res = await fetch("/api/smart-guide/receipt", {
+      const res = await fetch("/api/smart-guide/bundle", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ target, wordCount: countWords(bundle), factCount: included }),
+        body: JSON.stringify({ task, factIds: [...checked], handoff: { target } }),
       });
-      const data = (await res.json().catch(() => ({}))) as { receipt?: Receipt };
+      const data = (await res.json().catch(() => ({}))) as {
+        bundle?: string;
+        sensitiveSpans?: SensitiveSpan[];
+        includedFactCount?: number;
+        receipt?: Receipt;
+        error?: string;
+      };
+      if (!res.ok || typeof data.bundle !== "string") {
+        toast.error(data.error || "Couldn't build the hand-off");
+        return;
+      }
+
+      setBundle(data.bundle);
+      setSpans(data.sensitiveSpans ?? []);
+      setIncluded(data.includedFactCount ?? 0);
+
+      if (target === "clipboard") {
+        try {
+          await navigator.clipboard.writeText(data.bundle);
+        } catch {
+          toast.error("Couldn't copy — try Download");
+          return;
+        }
+        toast.success("Copied — paste it into your AI");
+      } else {
+        downloadText("haven-desk-handoff.md", data.bundle, "text/markdown;charset=utf-8");
+        toast.success("Downloaded haven-desk-handoff.md");
+      }
+
       if (data.receipt) setReceipts((prev) => [data.receipt as Receipt, ...prev].slice(0, 20));
     } catch {
-      /* receipt is best-effort; never block the hand-off */
+      toast.error("Couldn't reach the hand-off — nothing was sent");
+    } finally {
+      setInFlight(false);
     }
   }
 
   async function copy() {
-    if (!bundle) return;
-    try {
-      await navigator.clipboard.writeText(bundle);
-    } catch {
-      toast.error("Couldn't copy — try Download");
-      return;
-    }
-    await writeReceipt("clipboard");
-    toast.success("Copied — paste it into your AI");
+    await handOff("clipboard");
   }
 
   async function download() {
-    if (!bundle) return;
-    downloadText("haven-desk-handoff.md", bundle, "text/markdown;charset=utf-8");
-    await writeReceipt("download");
-    toast.success("Downloaded haven-desk-handoff.md");
+    await handOff("download");
   }
 
   async function saveNote() {
@@ -304,10 +331,10 @@ export function SmartGuideComposer() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant={downloadPrimary ? "default" : "outline"} onClick={download} disabled={!bundle}>
+        <Button variant={downloadPrimary ? "default" : "outline"} onClick={download} disabled={!bundle || inFlight}>
           <Download className="mr-1.5 h-4 w-4" /> Download .md
         </Button>
-        <Button variant={downloadPrimary ? "outline" : "default"} onClick={copy} disabled={!bundle}>
+        <Button variant={downloadPrimary ? "outline" : "default"} onClick={copy} disabled={!bundle || inFlight}>
           <Copy className="mr-1.5 h-4 w-4" /> Copy
         </Button>
         {isMac && (
