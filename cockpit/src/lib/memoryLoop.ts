@@ -187,8 +187,10 @@ async function consolidate(existing: string, incoming: string): Promise<string> 
 export async function learnFromText(args: {
   text: string;
   projectId: string | null;
+  frontierDerived?: boolean;
 }): Promise<LearnResult> {
-  const { text, projectId } = args;
+  const { text, projectId, frontierDerived } = args;
+  const derived = Boolean(frontierDerived);
   const candidates = await extractAndClassify(text);
   if (candidates.length === 0) return { created: 0, merges: 0, skipped: 0, candidates: [] };
 
@@ -257,6 +259,7 @@ export async function learnFromText(args: {
           projectId,
           mergedIntoId: match.id,
           embedding: cvec ? serializeVector(cvec) : null,
+          frontierDerived: derived,
         },
       });
       merges++;
@@ -277,6 +280,7 @@ export async function learnFromText(args: {
           status: "pending",
           projectId,
           embedding: cvec ? serializeVector(cvec) : null,
+          frontierDerived: derived,
         },
       });
       created++;
@@ -421,8 +425,20 @@ export async function reindexFacts(): Promise<{ indexed: number; total: number }
  * surviving active fact, re-embed it, and drop the proposal. This is the only
  * place an active fact's wording changes from the loop, and it runs only on an
  * explicit human accept.
+ *
+ * `proposalFrontierDerived` carries the PROPOSAL row's provenance flag: when
+ * true, the wording being absorbed was authored off a frontier hand-off
+ * answer, so the target must inherit that flag too — otherwise cloud-authored
+ * wording lands in a fact that still claims purely local origin. This is
+ * OR-only: a false proposal never resets an already-true target back to false
+ * (that would erase real provenance from an earlier merge).
  */
-export async function applyMerge(proposalId: string, targetId: string, mergedValue: string): Promise<void> {
+export async function applyMerge(
+  proposalId: string,
+  targetId: string,
+  mergedValue: string,
+  proposalFrontierDerived?: boolean,
+): Promise<void> {
   let embedding: string | null = null;
   try {
     const [v] = await embedDocuments([mergedValue]);
@@ -434,10 +450,15 @@ export async function applyMerge(proposalId: string, targetId: string, mergedVal
     // PATCH-edit path).
     embedding = null;
   }
+  const data: { value: string; embedding: string | null; frontierDerived?: true } = {
+    value: mergedValue,
+    embedding,
+  };
+  if (proposalFrontierDerived) data.frontierDerived = true;
   await prisma.$transaction([
     prisma.memoryFact.update({
       where: { id: targetId },
-      data: { value: mergedValue, embedding },
+      data,
     }),
     prisma.memoryFact.delete({ where: { id: proposalId } }),
   ]);

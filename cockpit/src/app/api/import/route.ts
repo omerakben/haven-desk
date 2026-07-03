@@ -63,6 +63,7 @@ export async function POST(req: Request) {
   record("bugs", await upsertAll(m.bugReport, data.bugs));
   record("goldens", await upsertAll(m.goldenCase, data.goldens));
   record("adrs", await upsertAll(m.adr, data.adrs));
+  record("receipts", await upsertAll(m.handoffReceipt, data.receipts));
 
   // Starters need a key-aware restore: built-ins carry a stable @unique
   // sourceKey but a fresh id per machine, and they auto-seed — so a merge into

@@ -24,6 +24,7 @@ import {
   Package,
   ClipboardList,
   Sparkles,
+  Rocket,
   Settings as SettingsIcon,
   type LucideIcon,
 } from "lucide-react";
@@ -92,6 +93,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/tools/email-writer", label: "Email Writer", icon: Mail, group: "write", desc: "Compose and reply with the right tone.", keywords: "compose reply" },
   { href: "/tools/brainstorm", label: "Brainstorming", icon: Lightbulb, group: "write", desc: "Structured thinking techniques.", keywords: "ideas techniques" },
   { href: "/tools/refine", label: "Refine", icon: MessagesSquare, group: "write", noSuggest: true, desc: "Talk an idea through — it interviews you and sharpens it.", keywords: "refine idea interview ask me questions align critique sharpen product manager aha discuss brainstorm edge cases" },
+  { href: "/tools/smart-guide", label: "Smart Guide", icon: Rocket, group: "write", desc: "Hand a hard task to a bigger AI — composed on your machine.", keywords: "ask a bigger ai frontier chatgpt claude gemini hand off compose escalate copy download" },
 
   // Documents — saved text lives here (the Idea store: results, brainstorms,
   // captures, quick notes). Was reserved/empty until now.

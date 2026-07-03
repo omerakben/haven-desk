@@ -19,6 +19,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     category?: string;
     projectId?: string | null;
     restore?: boolean;
+    neverShare?: boolean;
   };
 
   // Restore from Trash: clear the soft-delete marker.
@@ -38,11 +39,14 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     // deletedAt:null — a trashed proposal was already rejected by the human;
     // accepting it would edit an active fact and hard-delete a restorable row.
     const fact = await prisma.memoryFact
-      .findFirst({ where: { id, deletedAt: null }, select: { id: true, value: true, mergedIntoId: true, projectId: true } })
+      .findFirst({
+        where: { id, deletedAt: null },
+        select: { id: true, value: true, mergedIntoId: true, projectId: true, frontierDerived: true },
+      })
       .catch(() => null);
     if (fact?.mergedIntoId) {
       try {
-        await applyMerge(fact.id, fact.mergedIntoId, fact.value);
+        await applyMerge(fact.id, fact.mergedIntoId, fact.value, fact.frontierDerived);
         await logActivity({
           entity: "fact",
           action: "merge-accepted",
@@ -59,6 +63,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const data: Record<string, unknown> = {};
   if (STATUS.includes(body.status ?? "")) data.status = body.status;
   if (typeof body.pinned === "boolean") data.pinned = body.pinned;
+  if (typeof body.neverShare === "boolean") data.neverShare = body.neverShare;
   if (typeof body.value === "string") {
     const value = body.value.trim();
     // POST rejects empty facts; PATCH must too — a blanked value would also

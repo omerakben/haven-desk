@@ -11,7 +11,12 @@ const PERSONAS = new Set(["household", "small-business", "student", "creative", 
 export async function GET() {
   const [config, health] = await Promise.all([getEffectiveConfig(), checkHealth()]);
   const s = await prisma.settings.findUnique({ where: { id: "singleton" } }).catch(() => null);
-  return Response.json({ config, health, hasOwuiKey: !!s?.owuiApiKey });
+  return Response.json({
+    config,
+    health,
+    hasOwuiKey: !!s?.owuiApiKey,
+    smartGuideEnabled: !!s?.smartGuideEnabled,
+  });
 }
 
 export async function PUT(req: Request) {
@@ -24,6 +29,7 @@ export async function PUT(req: Request) {
     owuiApiKey?: string;
     userName?: string;
     persona?: string;
+    smartGuideEnabled?: boolean;
   };
 
   const norm = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
@@ -55,6 +61,7 @@ export async function PUT(req: Request) {
   if ("userName" in body) data.userName = norm(body.userName)?.slice(0, 60) ?? null;
   if (typeof body.persona === "string" && PERSONAS.has(body.persona)) data.persona = body.persona;
   if (typeof body.owuiApiKey === "string") data.owuiApiKey = body.owuiApiKey.trim() || null;
+  if (typeof body.smartGuideEnabled === "boolean") data.smartGuideEnabled = body.smartGuideEnabled;
 
   await prisma.settings.upsert({
     where: { id: "singleton" },

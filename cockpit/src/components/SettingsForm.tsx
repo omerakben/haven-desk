@@ -38,16 +38,19 @@ export function SettingsForm({
   initialConfig,
   defaults,
   initialUserName = null,
+  initialSmartGuideEnabled = false,
 }: {
   initialConfig: Config;
   defaults: Config;
   initialUserName?: string | null;
+  initialSmartGuideEnabled?: boolean;
 }) {
   const [userName, setUserName] = useState(initialUserName ?? "");
   const [model, setModel] = useState(initialConfig.model);
   const [qaModel, setQaModel] = useState(initialConfig.qaModel ?? "");
   const [baseUrl, setBaseUrl] = useState(initialConfig.baseUrl);
   const [temperature, setTemperature] = useState(String(initialConfig.temperature));
+  const [smartGuideEnabled, setSmartGuideEnabled] = useState(initialSmartGuideEnabled);
   const [saving, setSaving] = useState(false);
 
   const [installed, setInstalled] = useState<InstalledModel[]>([]);
@@ -123,6 +126,7 @@ export function SettingsForm({
           // not 0 — Number('') is 0, which silently saved a frozen temperature.
           temperature: temperature.trim() === "" ? "" : Number(temperature),
           userName,
+          smartGuideEnabled,
         }),
       });
       const data = await res.json();
@@ -275,6 +279,22 @@ export function SettingsForm({
         />
         <p className="text-xs text-muted-foreground">
           Default {defaults.temperature}. Lower is more deterministic.
+        </p>
+      </div>
+
+      <div className="space-y-1.5">
+        <label htmlFor="smartGuideEnabled" className="flex items-center gap-2 text-sm font-medium">
+          <input
+            id="smartGuideEnabled"
+            type="checkbox"
+            className="h-4 w-4"
+            checked={smartGuideEnabled}
+            onChange={(e) => setSmartGuideEnabled(e.target.checked)}
+          />
+          Smart Guide
+        </label>
+        <p className="text-xs text-muted-foreground">
+          Compose hand-off prompts for a bigger AI. Off by default.
         </p>
       </div>
 

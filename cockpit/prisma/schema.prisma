@@ -78,18 +78,19 @@ model EmailDraft {
 
 // Phase 2: brainstorming output, produced by a technique Template.
 model Idea {
-  id            String    @id @default(cuid())
-  title         String?
-  topic         String
-  content       String
-  imagePath     String? // relative path under cockpit/uploads/ for image captures
-  techniqueId   String?
-  technique     Template? @relation(fields: [techniqueId], references: [id], onDelete: SetNull)
-  techniqueKind String? // denormalized technique category, for legibility
-  tags          String?
-  favorite      Boolean   @default(false)
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  id              String    @id @default(cuid())
+  title           String?
+  topic           String
+  content         String
+  imagePath       String? // relative path under cockpit/uploads/ for image captures
+  techniqueId     String?
+  technique       Template? @relation(fields: [techniqueId], references: [id], onDelete: SetNull)
+  techniqueKind   String? // denormalized technique category, for legibility
+  tags            String?
+  favorite        Boolean   @default(false)
+  frontierDerived Boolean   @default(false) // provenance: content brought back from a frontier hand-off
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
   projectId String?
   project   Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
@@ -126,20 +127,22 @@ model Task {
 // ranking + dedupe, decay counters, and a self-relation tracking consolidation
 // lineage (a merged-away candidate points at the fact that absorbed it).
 model MemoryFact {
-  id         String    @id @default(cuid())
-  key        String?
-  value      String
-  source     String    @default("manual") // manual | ai
-  status     String    @default("active") // active | pending | dismissed | archived
-  pinned     Boolean   @default(false)
-  category   String? // glossary | preference | standard | constraint | workflow | person | project | general
-  embedding  String? // JSON-encoded number[] from embeddinggemma; null until indexed
-  useCount   Int       @default(0) // times injected into a tool prompt (decay signal)
-  lastUsedAt DateTime? // last time this fact was injected (decay signal)
-  deletedAt  DateTime? // soft-delete: non-null = in Trash (restorable); all reads filter deletedAt:null
-  sourceKey  String?   @unique // stable key for idempotent project-pack seeding
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
+  id              String    @id @default(cuid())
+  key             String?
+  value           String
+  source          String    @default("manual") // manual | ai
+  status          String    @default("active") // active | pending | dismissed | archived
+  pinned          Boolean   @default(false)
+  neverShare      Boolean   @default(false) // vault lock: stripped server-side before any Smart Guide bundle
+  frontierDerived Boolean   @default(false) // provenance: fact suggested from a frontier hand-off answer
+  category        String? // glossary | preference | standard | constraint | workflow | person | project | general
+  embedding       String? // JSON-encoded number[] from embeddinggemma; null until indexed
+  useCount        Int       @default(0) // times injected into a tool prompt (decay signal)
+  lastUsedAt      DateTime? // last time this fact was injected (decay signal)
+  deletedAt       DateTime? // soft-delete: non-null = in Trash (restorable); all reads filter deletedAt:null
+  sourceKey       String?   @unique // stable key for idempotent project-pack seeding
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
   // Consolidation lineage. A pending candidate that would merge into an existing
   // fact carries mergedIntoId = that fact's id (the merge is only applied on
@@ -207,14 +210,14 @@ model Project {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  prompts   Prompt[]
-  templates Template[]
-  emails    EmailDraft[]
-  ideas     Idea[]
-  tasks     Task[]
-  facts     MemoryFact[]
+  prompts    Prompt[]
+  templates  Template[]
+  emails     EmailDraft[]
+  ideas      Idea[]
+  tasks      Task[]
+  facts      MemoryFact[]
   qaSessions QaSession[]
-  adrs      Adr[]
+  adrs       Adr[]
 }
 
 // Dev tools: a saved Architecture Decision Record — the MADR markdown plus its
@@ -285,17 +288,18 @@ model ActivityLog {
 
 // Single-row app settings (single-user). Enforced via fixed id + upsert.
 model Settings {
-  id           String   @id @default("singleton")
-  userName     String? // greeting personalization; null = generic greeting
-  persona      String? // first-run persona pick (household | small-business | student | creative | personal-admin | skipped)
-  model        String?
-  qaModel      String? // optional model for the QA pipeline (rigor); falls back to `model`
-  temperature  Float?
-  baseUrl      String?
-  theme        String?  @default("system")
-  captureToken String? // shared secret for the quick-capture endpoint
-  owuiApiKey   String? // Open WebUI API key for one-way prompt sync
-  updatedAt    DateTime @updatedAt
+  id                String   @id @default("singleton")
+  userName          String? // greeting personalization; null = generic greeting
+  persona           String? // first-run persona pick (household | small-business | student | creative | personal-admin | skipped)
+  model             String?
+  qaModel           String? // optional model for the QA pipeline (rigor); falls back to `model`
+  temperature       Float?
+  baseUrl           String?
+  theme             String?  @default("system")
+  smartGuideEnabled Boolean  @default(false) // off-by-default kill switch for the Smart Guide surface
+  captureToken      String? // shared secret for the quick-capture endpoint
+  owuiApiKey        String? // Open WebUI API key for one-way prompt sync
+  updatedAt         DateTime @updatedAt
 }
 
 // User-editable starter (a form pre-fill). target = a QuickAction id or "inbox".
@@ -326,4 +330,18 @@ model ToolHint {
   text      String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+// Smart Guide hand-off receipt: a durable, structured record written on each
+// explicit Copy or Download — time, chosen target, word count, and a fact
+// count, never the fact content. Its own table (not the best-effort
+// ActivityLog), covered by export/import.
+model HandoffReceipt {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  target    String // "clipboard" | "download" | a provider label
+  wordCount Int      @default(0)
+  factCount Int      @default(0)
+
+  @@index([createdAt])
 }

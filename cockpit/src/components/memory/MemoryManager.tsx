@@ -20,6 +20,8 @@ import {
   ArchiveRestore,
   Tags,
   History,
+  Lock,
+  Unlock,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -56,6 +58,7 @@ export type Fact = {
   projectId: string | null;
   projectName: string | null;
   indexed: boolean;
+  neverShare: boolean;
   mergedIntoId: string | null;
   mergedIntoValue: string | null;
 };
@@ -823,6 +826,16 @@ export function MemoryManager({
                             <Pencil className="h-4 w-4" />
                           </Button>
                         )}
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className={"h-7 w-7 " + (f.neverShare ? "text-primary" : "")}
+                          aria-label={f.neverShare ? "Unlock fact (allow in hand-offs)" : "Lock fact (never include in hand-offs)"}
+                          title={f.neverShare ? "Locked — never included in Smart Guide hand-offs" : "Lock so this fact is never included in a Smart Guide hand-off"}
+                          onClick={() => patch(f.id, { neverShare: !f.neverShare })}
+                        >
+                          {f.neverShare ? <Lock className="h-4 w-4" /> : <Unlock className="h-4 w-4" />}
+                        </Button>
                         <Button
                           variant="ghost"
                           size="icon"

@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 export default async function SettingsPage() {
   const [config, health] = await Promise.all([getEffectiveConfig(), checkHealth()]);
   const row = await prisma.settings
-    .findUnique({ where: { id: "singleton" }, select: { userName: true } })
+    .findUnique({ where: { id: "singleton" }, select: { userName: true, smartGuideEnabled: true } })
     .catch(() => null);
 
   return (
@@ -28,7 +28,12 @@ export default async function SettingsPage() {
       </div>
 
       <div className="mt-6">
-        <SettingsForm initialConfig={config} defaults={DEFAULTS} initialUserName={row?.userName ?? null} />
+        <SettingsForm
+          initialConfig={config}
+          defaults={DEFAULTS}
+          initialUserName={row?.userName ?? null}
+          initialSmartGuideEnabled={row?.smartGuideEnabled ?? false}
+        />
       </div>
 
       <div className="mt-10 border-t border-border pt-6">

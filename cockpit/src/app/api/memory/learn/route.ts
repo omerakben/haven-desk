@@ -15,14 +15,21 @@ export async function POST(req: Request) {
   const notReady = await assertOllamaReady();
   if (notReady) return notReady;
 
-  const { text } = (await req.json().catch(() => ({}))) as { text?: string };
+  const { text, frontierDerived } = (await req.json().catch(() => ({}))) as {
+    text?: string;
+    frontierDerived?: boolean;
+  };
   if (!text || typeof text !== "string" || !text.trim()) {
     return Response.json({ error: "Paste some text to learn from." }, { status: 400 });
   }
 
   const projectId = await getActiveProjectId();
   try {
-    const result = await learnFromText({ text: text.trim(), projectId });
+    const result = await learnFromText({
+      text: text.trim(),
+      projectId,
+      frontierDerived: frontierDerived === true,
+    });
     if (result.created + result.merges === 0) {
       const msg = result.skipped > 0 ? "Those facts are already in your queue." : "No new facts found in that text.";
       return Response.json({ error: msg }, { status: 422 });
