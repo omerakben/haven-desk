@@ -57,6 +57,10 @@ export const MANUAL: Record<string, ManualEntry> = {
     howTo: "Share a rough idea and talk it through; pick a lens — Interview me, Align, Critique, or Sharpen — and it acts like a product manager to flesh the idea out. Save the result as a note or turn it into tasks.",
     examples: ["Interview me about a newsletter idea", "Critique my plan", "Sharpen this into a brief"],
   },
+  "/tools/smart-guide": {
+    howTo: "When a task is bigger than the local model, compose a ready-to-paste prompt on your machine, tick which facts to include (locked ones can't leave), copy or download it, then paste the answer back to save as a note or turn into tasks. Nothing is sent for you.",
+    examples: ["Hand off a tricky contract clause", "Bring a frontier answer back as tasks"],
+  },
   "/tools/projects": {
     howTo: "Group your prompts, tasks, ideas, and memory by project; pick the active one in the sidebar so new work files there.",
     examples: ["Create a project for a client", "Switch the active project"],
