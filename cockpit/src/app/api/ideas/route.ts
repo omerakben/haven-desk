@@ -13,11 +13,12 @@ const MAX_IMAGE_CHARS = 20 * 1024 * 1024;
 // model, or capture/quick-add. [id] PATCH/DELETE already existed. An optional
 // image data URL is stored alongside (the Image tool's "Save as idea").
 export async function POST(req: Request) {
-  const { title, topic, content, image } = (await req.json().catch(() => ({}))) as {
+  const { title, topic, content, image, frontierDerived } = (await req.json().catch(() => ({}))) as {
     title?: string;
     topic?: string;
     content?: string;
     image?: string;
+    frontierDerived?: boolean;
   };
   if (!content || typeof content !== "string" || !content.trim()) {
     return Response.json({ error: "Missing 'content'." }, { status: 400 });
@@ -43,6 +44,7 @@ export async function POST(req: Request) {
       content: content.trim(),
       imagePath,
       projectId,
+      frontierDerived: frontierDerived === true,
     },
   });
   return Response.json({ idea });
