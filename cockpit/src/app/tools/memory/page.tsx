@@ -53,6 +53,7 @@ export default async function MemoryPage({
     projectId: f.projectId,
     projectName: f.project?.name ?? null,
     indexed: Boolean(f.embedding),
+    neverShare: f.neverShare,
     mergedIntoId: f.mergedIntoId,
     mergedIntoValue: f.mergedInto?.value ?? null,
   }));
