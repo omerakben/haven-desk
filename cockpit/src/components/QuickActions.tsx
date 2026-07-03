@@ -108,7 +108,7 @@ export function QuickActions({ initialActionId }: { initialActionId: string | nu
     const trimmed = query.trim();
     const results = searchQuickActions(query);
     return (
-      <div className="max-w-4xl">
+      <div className="mx-auto w-full max-w-4xl">
         <h1 className="text-2xl font-semibold tracking-tight">Quick actions</h1>
         <p className="mt-1.5 text-[15px] text-muted-foreground">
           One-click help for everyday tasks. Pick one, answer a question or two, and get something you
@@ -208,7 +208,7 @@ export function QuickActions({ initialActionId }: { initialActionId: string | nu
   }
 
   return (
-    <div className="max-w-3xl">
+    <div className="mx-auto w-full max-w-3xl">
       <button
         type="button"
         onClick={back}

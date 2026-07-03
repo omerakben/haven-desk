@@ -306,7 +306,7 @@ export function QaPipeline({ initialSessionId = null }: { initialSessionId?: str
   // ── Render ────────────────────────────────────────────────────────────────
   if (active) {
     return (
-      <div className="max-w-3xl">
+      <div className="mx-auto w-full max-w-3xl">
         <QaSessionView
           session={active}
           onBack={() => {
@@ -325,7 +325,7 @@ export function QaPipeline({ initialSessionId = null }: { initialSessionId?: str
   }
 
   return (
-    <div className="max-w-3xl">
+    <div className="mx-auto w-full max-w-3xl">
       <h1 className="text-2xl font-semibold tracking-tight">QA Pipeline</h1>
       <p className="mt-1 text-muted-foreground">
         Paste a user story. The active project supplies the QA context (Gherkin standards, eval

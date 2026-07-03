@@ -57,7 +57,7 @@ export function GherkinLinter() {
   const s = result?.summary;
 
   return (
-    <div className="max-w-3xl">
+    <div className="mx-auto w-full max-w-3xl">
       <h1 className="text-2xl font-semibold tracking-tight">Gherkin Lint</h1>
       <p className="mt-1 text-muted-foreground">
         Check a .feature for BDD hygiene: standard tags, one event per scenario, business-level

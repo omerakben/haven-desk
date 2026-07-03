@@ -58,7 +58,7 @@ export default async function BrainstormPage({
   }));
 
   return (
-    <div className="max-w-3xl">
+    <div className="mx-auto w-full max-w-3xl">
       <Brainstorm techniques={techniques} />
       <RecentItems
         heading="Recent ideas"

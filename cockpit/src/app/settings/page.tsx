@@ -17,7 +17,7 @@ export default async function SettingsPage() {
     .catch(() => null);
 
   return (
-    <div className="max-w-2xl">
+    <div className="mx-auto w-full max-w-2xl">
       <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
       <p className="mt-1 text-muted-foreground">
         Local engine configuration. These override the environment defaults.

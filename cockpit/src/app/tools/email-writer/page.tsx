@@ -38,7 +38,7 @@ export default async function EmailWriterPage({
   }));
 
   return (
-    <div className="max-w-3xl">
+    <div className="mx-auto w-full max-w-3xl">
       <EmailWriter />
       <RecentItems
         heading="Recent drafts"

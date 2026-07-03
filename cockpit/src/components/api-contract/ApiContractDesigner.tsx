@@ -58,7 +58,7 @@ export function ApiContractDesigner() {
   const s = result?.lint.summary;
 
   return (
-    <div className="max-w-3xl">
+    <div className="mx-auto w-full max-w-3xl">
       <h1 className="text-2xl font-semibold tracking-tight">API Contract Designer</h1>
       <p className="mt-1 text-muted-foreground">
         Describe an endpoint in prose and the local model drafts an OpenAPI 3.1 contract — or paste

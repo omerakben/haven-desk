@@ -56,7 +56,7 @@ export function CodeReviewer() {
   const busy = scanning || isRunning;
 
   return (
-    <div className="max-w-3xl">
+    <div className="mx-auto w-full max-w-3xl">
       <h1 className="text-2xl font-semibold tracking-tight">Code Review</h1>
       <p className="mt-1 text-muted-foreground">
         Paste TS/JS code or a unified diff. A deterministic scanner finds the smells — cyclomatic
