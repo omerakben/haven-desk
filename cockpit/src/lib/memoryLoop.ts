@@ -187,8 +187,10 @@ async function consolidate(existing: string, incoming: string): Promise<string> 
 export async function learnFromText(args: {
   text: string;
   projectId: string | null;
+  frontierDerived?: boolean;
 }): Promise<LearnResult> {
-  const { text, projectId } = args;
+  const { text, projectId, frontierDerived } = args;
+  const derived = Boolean(frontierDerived);
   const candidates = await extractAndClassify(text);
   if (candidates.length === 0) return { created: 0, merges: 0, skipped: 0, candidates: [] };
 
@@ -257,6 +259,7 @@ export async function learnFromText(args: {
           projectId,
           mergedIntoId: match.id,
           embedding: cvec ? serializeVector(cvec) : null,
+          frontierDerived: derived,
         },
       });
       merges++;
@@ -277,6 +280,7 @@ export async function learnFromText(args: {
           status: "pending",
           projectId,
           embedding: cvec ? serializeVector(cvec) : null,
+          frontierDerived: derived,
         },
       });
       created++;
