@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Copy, Download, ListPlus, Lock, Sparkles, StickyNote } from "lucide-react";
+import { Check, Copy, Download, Lock, Sparkles, StickyNote } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -84,6 +84,7 @@ export function SmartGuideComposer() {
   // Debounced server-composed preview: the SERVER strips locked facts, so this
   // is exactly what a Copy/Download would carry. Never persists anything.
   useEffect(() => {
+    let stale = false;
     const t = task.trim();
     const ids = [...checked];
     // Both branches' state updates live inside this callback (never synchronously
@@ -92,22 +93,30 @@ export function SmartGuideComposer() {
     const handle = setTimeout(
       async () => {
         if (!t) {
-          setBundle("");
-          setSpans([]);
-          setIncluded(0);
+          if (!stale) {
+            setBundle("");
+            setSpans([]);
+            setIncluded(0);
+          }
           return;
         }
         try {
+          // Send the RAW task (not trimmed) — the route runs findSensitiveSpans
+          // on exactly what it receives, and renderTask() below renders those
+          // offsets over the untrimmed `task` state, so the two must match.
+          // composeFrontierBundle trims internally when building the bundle,
+          // so the hand-off output is unaffected either way.
           const res = await fetch("/api/smart-guide/bundle", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ task: t, factIds: ids }),
+            body: JSON.stringify({ task, factIds: ids }),
           });
           const data = (await res.json().catch(() => ({}))) as {
             bundle?: string;
             sensitiveSpans?: SensitiveSpan[];
             includedFactCount?: number;
           };
+          if (stale) return;
           if (!res.ok) {
             setBundle("");
             return;
@@ -121,7 +130,10 @@ export function SmartGuideComposer() {
       },
       t ? 350 : 0,
     );
-    return () => clearTimeout(handle);
+    return () => {
+      stale = true;
+      clearTimeout(handle);
+    };
   }, [task, checked]);
 
   function toggle(f: FactDTO) {
