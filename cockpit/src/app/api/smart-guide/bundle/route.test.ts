@@ -38,6 +38,37 @@ describe("POST /api/smart-guide/bundle", () => {
     expect((await post({ task: "  ", factIds: [] })).status).toBe(400);
   });
 
+  it("403s when the settings row is missing", async () => {
+    settingsFindUnique.mockResolvedValue(null);
+    expect((await post({ task: "help", factIds: [] })).status).toBe(403);
+    expect(factFindMany).not.toHaveBeenCalled();
+  });
+
+  it("403s when the settings read fails", async () => {
+    settingsFindUnique.mockRejectedValue(new Error("db down"));
+    expect((await post({ task: "help", factIds: [] })).status).toBe(403);
+    expect(factFindMany).not.toHaveBeenCalled();
+  });
+
+  it("413s when the task exceeds the cap", async () => {
+    settingsFindUnique.mockResolvedValue({ smartGuideEnabled: true });
+    expect((await post({ task: "x".repeat(80_001), factIds: [] })).status).toBe(413);
+    expect(factFindMany).not.toHaveBeenCalled();
+  });
+
+  it("filters non-string factIds before the query", async () => {
+    settingsFindUnique.mockResolvedValue({ smartGuideEnabled: true });
+    factFindMany.mockResolvedValue([]);
+
+    await post({ task: "help", factIds: ["ok", 5, null, {}] });
+
+    expect(factFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ id: { in: ["ok"] } }),
+      }),
+    );
+  });
+
   it("strips locked facts in the DB query and composes the bundle", async () => {
     settingsFindUnique.mockResolvedValue({ smartGuideEnabled: true });
     factFindMany.mockResolvedValue([{ key: "Tone", value: "Warm and plain" }]);
