@@ -111,7 +111,7 @@ export default function ImagePage() {
   }
 
   return (
-    <div className="max-w-3xl" onPaste={onPaste}>
+    <div className="mx-auto w-full max-w-3xl" onPaste={onPaste}>
       <h1 className="text-2xl font-semibold tracking-tight">Image</h1>
       <p className="mt-1 text-muted-foreground">
         Ask local Gemma about an image — paste a screenshot ({pasteKey}), drop a file, or upload.

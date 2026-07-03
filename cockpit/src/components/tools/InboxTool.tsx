@@ -96,7 +96,7 @@ export function InboxTool() {
   }
 
   return (
-    <div className="max-w-3xl">
+    <div className="mx-auto w-full max-w-3xl">
       <h1 className="text-2xl font-semibold tracking-tight">Smart Inbox</h1>
       <p className="mt-1 text-muted-foreground">
         Drop a file or paste anything — a note, a list, a message — and it&apos;s sorted into a task,

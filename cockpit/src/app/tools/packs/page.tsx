@@ -44,7 +44,7 @@ export default async function PacksPage() {
   );
 
   return (
-    <div className="max-w-3xl">
+    <div className="mx-auto w-full max-w-3xl">
       <h1 className="text-2xl font-semibold tracking-tight">Packs</h1>
       <p className="mt-1.5 text-[15px] text-muted-foreground">
         Workflow packs bundle templates, memory facts, and tasks for a job. Installing one adds that

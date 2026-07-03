@@ -115,7 +115,7 @@ export function EvalCaseGenerator() {
   const s = result?.lint.summary;
 
   return (
-    <div className="max-w-3xl">
+    <div className="mx-auto w-full max-w-3xl">
       <h1 className="text-2xl font-semibold tracking-tight">Eval Case Generator</h1>
       <p className="mt-1 text-muted-foreground">
         Paste a spec; the local model proposes eval cases across five dimensions — happy, boundary,

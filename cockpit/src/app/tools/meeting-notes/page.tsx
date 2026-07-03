@@ -75,7 +75,7 @@ export default function MeetingNotesPage() {
   const keepCount = (rows ?? []).filter((r) => r.keep && r.title.trim()).length;
 
   return (
-    <div className="max-w-3xl">
+    <div data-testid="page-shell" className="mx-auto w-full max-w-3xl">
       <h1 className="text-2xl font-semibold tracking-tight">Meeting notes → tasks</h1>
       <p className="mt-1.5 text-[15px] text-muted-foreground">
         Paste rough notes. The local model pulls out the action items; you review and edit, then add them as

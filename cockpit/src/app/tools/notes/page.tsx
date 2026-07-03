@@ -49,7 +49,7 @@ export default async function NotesPage({
   }));
 
   return (
-    <div className="max-w-3xl">
+    <div className="mx-auto w-full max-w-3xl">
       <h1 className="text-2xl font-semibold tracking-tight">Notes</h1>
       <p className="mt-1 text-muted-foreground">
         Everything you&apos;ve saved in one place — saved results, brainstorms, image captures, and

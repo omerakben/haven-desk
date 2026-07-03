@@ -62,7 +62,7 @@ export default async function ProjectHubPage({ params }: { params: Promise<{ id:
   if (!project) notFound();
 
   return (
-    <div className="max-w-4xl">
+    <div className="mx-auto w-full max-w-4xl">
       <ProjectHubEditor
         project={{
           id: project.id,

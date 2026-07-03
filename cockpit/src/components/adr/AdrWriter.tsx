@@ -149,7 +149,7 @@ export function AdrWriter() {
   const s = lint?.summary;
 
   return (
-    <div className="max-w-3xl">
+    <div className="mx-auto w-full max-w-3xl">
       <h1 className="text-2xl font-semibold tracking-tight">ADR Writer</h1>
       <p className="mt-1 text-muted-foreground">
         Turn a decision note into a MADR Architecture Decision Record — drafted by the local model,

@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 
 export default function RefinePage() {
   return (
-    <div className="max-w-3xl">
+    <div className="mx-auto w-full max-w-3xl">
       <Refine />
     </div>
   );

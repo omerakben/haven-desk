@@ -383,7 +383,7 @@ export function TasksView({
   }
 
   return (
-    <div className="max-w-5xl">
+    <div data-testid="page-shell" className="mx-auto w-full max-w-5xl">
       <h1 className="text-2xl font-semibold tracking-tight">Tasks</h1>
       <p className="mt-1 text-muted-foreground">
         Plan as a list or a board. Drag cards to reorder and move across columns.

@@ -3,16 +3,22 @@ import { test, expect, type Page } from "@playwright/test";
 // The sidebar collapses to a hamburger + drawer below md (768px).
 
 async function expectMainChildCentered(page: Page) {
-  const mainBox = await page.locator("main").boundingBox();
-  const childBox = await page.locator("main > *").first().boundingBox();
+  const main = page.locator("main");
+  const shell = page.getByTestId("page-shell");
+
+  await expect(main).toBeVisible();
+  await expect(shell).toBeVisible();
+
+  const mainBox = await main.boundingBox();
+  const shellBox = await shell.boundingBox();
 
   expect(mainBox).not.toBeNull();
-  expect(childBox).not.toBeNull();
+  expect(shellBox).not.toBeNull();
 
   const mainCenter = mainBox!.x + mainBox!.width / 2;
-  const childCenter = childBox!.x + childBox!.width / 2;
+  const shellCenter = shellBox!.x + shellBox!.width / 2;
 
-  expect(Math.abs(childCenter - mainCenter)).toBeLessThanOrEqual(1);
+  expect(Math.abs(shellCenter - mainCenter)).toBeLessThanOrEqual(1);
 }
 
 test.describe("responsive sidebar", () => {

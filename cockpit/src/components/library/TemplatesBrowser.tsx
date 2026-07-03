@@ -63,7 +63,7 @@ export function TemplatesBrowser({ templates, initialRunId }: { templates: Brows
 
   if (templates.length === 0) {
     return (
-      <div className="max-w-3xl">
+      <div className="mx-auto w-full max-w-3xl">
         <h1 className="text-2xl font-semibold tracking-tight">Templates</h1>
         <Card className="mt-6">
           <CardContent className="flex flex-col items-start gap-3 p-6">
@@ -86,7 +86,7 @@ export function TemplatesBrowser({ templates, initialRunId }: { templates: Brows
   }
 
   return (
-    <div className="max-w-4xl">
+    <div className="mx-auto w-full max-w-4xl">
       <div className="flex items-start justify-between gap-3">
         <h1 className="text-2xl font-semibold tracking-tight">Templates</h1>
         <Button asChild size="sm" variant="outline" className="shrink-0">
