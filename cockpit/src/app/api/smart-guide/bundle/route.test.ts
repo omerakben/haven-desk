@@ -148,6 +148,16 @@ describe("POST /api/smart-guide/bundle", () => {
     expect(receiptCreate).not.toHaveBeenCalled();
   });
 
+  it("handoff with an arbitrary target → 400, no receipt create (allowlist)", async () => {
+    settingsFindUnique.mockResolvedValue({ smartGuideEnabled: true });
+    factFindMany.mockResolvedValue([]);
+
+    const res = await post({ task: "help", factIds: [], handoff: { target: "chatgpt-999-words" } });
+
+    expect(res.status).toBe(400);
+    expect(receiptCreate).not.toHaveBeenCalled();
+  });
+
   it("handoff with a missing target → 400, no receipt create", async () => {
     settingsFindUnique.mockResolvedValue({ smartGuideEnabled: true });
     factFindMany.mockResolvedValue([]);

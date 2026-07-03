@@ -6,7 +6,6 @@ export const dynamic = "force-dynamic";
 
 // Matches the api/refine + api/result-tasks input cap.
 const MAX_TASK = 80_000;
-const MAX_TARGET = 60;
 
 // Compose the hand-off bundle SERVER-SIDE. The client sends only the task and
 // a list of fact ids — never fact text — so the vault filter here is the single
@@ -57,11 +56,13 @@ export async function POST(req: Request) {
     return Response.json({ bundle, includedFactCount, sensitiveSpans });
   }
 
+  // Allowlisted: the receipt's target is part of the trust ledger, so it only
+  // ever records the two real hand-off mechanisms — never free-form metadata.
   const rawTarget = typeof handoff.target === "string" ? handoff.target.trim() : "";
-  if (!rawTarget) {
-    return Response.json({ error: "Missing hand-off target." }, { status: 400 });
+  if (rawTarget !== "clipboard" && rawTarget !== "download") {
+    return Response.json({ error: "Unknown hand-off target." }, { status: 400 });
   }
-  const target = rawTarget.slice(0, MAX_TARGET);
+  const target = rawTarget;
 
   // No `.catch` here on purpose: a failed receipt write fails the whole
   // hand-off (surfaces to the caller as a 500) rather than silently losing the
