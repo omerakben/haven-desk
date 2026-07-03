@@ -19,6 +19,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     category?: string;
     projectId?: string | null;
     restore?: boolean;
+    neverShare?: boolean;
   };
 
   // Restore from Trash: clear the soft-delete marker.
@@ -59,6 +60,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const data: Record<string, unknown> = {};
   if (STATUS.includes(body.status ?? "")) data.status = body.status;
   if (typeof body.pinned === "boolean") data.pinned = body.pinned;
+  if (typeof body.neverShare === "boolean") data.neverShare = body.neverShare;
   if (typeof body.value === "string") {
     const value = body.value.trim();
     // POST rejects empty facts; PATCH must too — a blanked value would also
