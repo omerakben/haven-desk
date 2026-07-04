@@ -16,22 +16,54 @@ if ($Quality -like "*mlx*") {
   $Quality = "gemma4:12b"
 }
 
+# Skip tags that are already pulled: a repeat run must be seconds - and work
+# offline - not three registry round-trips and a wall of progress bars.
+# (If 'ollama list' can't reach the server, fall back to pulling everything.)
+function Get-InstalledModelTags {
+  # Local EAP: WinPS 5.1 turns native stderr under 2>$null into a terminating
+  # error when $ErrorActionPreference is Stop (same trap as Test-DockerUp).
+  $ErrorActionPreference = "Continue"
+  try {
+    $rows = @(ollama list 2>$null)
+    if ($LASTEXITCODE -ne 0) { return @() }
+    return @($rows | Select-Object -Skip 1 | ForEach-Object { ($_ -split '\s+')[0] } | Where-Object { $_ })
+  } catch { return @() }
+}
+$installed = Get-InstalledModelTags
+
+function Test-Have([string]$Tag) {
+  if ($Tag.Contains(":")) { return ($installed -contains $Tag) }
+  return (($installed -contains $Tag) -or ($installed -contains "${Tag}:latest"))
+}
+
 # LIGHT first: it's the default the app actually needs. A failed QUALITY pull
 # (typo'd tag) must never strand a machine with zero usable models, so QUALITY
 # pulls last and soft-fails.
-Write-Host "Pulling chat model: $Light"
-ollama pull $Light
-if ($LASTEXITCODE -ne 0) { Write-Host "Failed to pull $Light" -ForegroundColor Red; exit 1 }
+Write-Host "Chat model (light tier): $Light"
+if (Test-Have $Light) {
+  Write-Host "  [OK] $Light already pulled" -ForegroundColor Green
+} else {
+  ollama pull $Light
+  if ($LASTEXITCODE -ne 0) { Write-Host "Failed to pull $Light" -ForegroundColor Red; exit 1 }
+}
 
-Write-Host "Pulling embedding model (for memory ranking + Open WebUI RAG): $Embed"
-ollama pull $Embed
-if ($LASTEXITCODE -ne 0) { Write-Host "  (embedding model optional for now - skipping)" -ForegroundColor Yellow }
+Write-Host "Embedding model (for memory ranking + Open WebUI RAG): $Embed"
+if (Test-Have $Embed) {
+  Write-Host "  [OK] $Embed already pulled" -ForegroundColor Green
+} else {
+  ollama pull $Embed
+  if ($LASTEXITCODE -ne 0) { Write-Host "  (embedding model optional for now - skipping)" -ForegroundColor Yellow }
+}
 
 if ($Quality -ne $Light) {
-  Write-Host "Pulling quality chat model: $Quality"
-  ollama pull $Quality
-  if ($LASTEXITCODE -ne 0) {
-    Write-Host "  (quality tier failed to pull - the light tier still works; run 'ollama pull $Quality' later)" -ForegroundColor Yellow
+  Write-Host "Quality chat model: $Quality"
+  if (Test-Have $Quality) {
+    Write-Host "  [OK] $Quality already pulled" -ForegroundColor Green
+  } else {
+    ollama pull $Quality
+    if ($LASTEXITCODE -ne 0) {
+      Write-Host "  (quality tier failed to pull - the light tier still works; run 'ollama pull $Quality' later)" -ForegroundColor Yellow
+    }
   }
 }
 exit 0

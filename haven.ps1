@@ -116,10 +116,46 @@ function Test-Owui {
   } catch { return $false }
 }
 
-function Wait-ForCheck([int]$Seconds, [scriptblock]$Check) {
+function Wait-Dots([int]$Seconds, [scriptblock]$Check, [string]$Label) {
+  # Progress line with a dot per second — silence for 90s reads as a hang.
+  Write-Host "  $Label" -NoNewline
   for ($i = 0; $i -lt $Seconds; $i++) {
-    if (& $Check) { return $true }
+    if (& $Check) { Write-Host " [OK]" -ForegroundColor Green; return $true }
+    Write-Host "." -NoNewline
     Start-Sleep -Seconds 1
+  }
+  Write-Host " [XX]" -ForegroundColor Red
+  return $false
+}
+
+function Find-DockerDesktopExe {
+  $candidates = @()
+  if ($env:ProgramFiles)  { $candidates += Join-Path $env:ProgramFiles "Docker\Docker\Docker Desktop.exe" }
+  if ($env:LOCALAPPDATA)  { $candidates += Join-Path $env:LOCALAPPDATA "Docker\Docker Desktop.exe" }
+  foreach ($c in $candidates) {
+    if (Test-Path $c) { return $c }
+  }
+  return $null
+}
+
+function Start-DockerDesktop {
+  # Docker Desktop 4.37+ ships `docker desktop start` - the dependable path
+  # (on some installs launching the GUI app crashes the backend before the
+  # daemon is up, while the CLI start succeeds). It blocks until the daemon
+  # is ready, so run it hidden in the background to overlap the boot with the
+  # engine + model steps. Older installs fall back to launching the exe.
+  # Local EAP: WinPS 5.1 turns native stderr into a terminating error under Stop.
+  $ErrorActionPreference = "Continue"
+  $hasDesktopCli = $false
+  try { docker desktop --help *> $null; $hasDesktopCli = ($LASTEXITCODE -eq 0) } catch { }
+  if ($hasDesktopCli) {
+    Start-Process -FilePath "docker" -ArgumentList "desktop", "start" -WindowStyle Hidden | Out-Null
+    return $true
+  }
+  $exe = Find-DockerDesktopExe
+  if ($exe) {
+    Start-Process -FilePath $exe | Out-Null
+    return $true
   }
   return $false
 }
@@ -196,7 +232,7 @@ function Invoke-Doctor {
     if ($running -contains "open-webui") { Write-Ok "open-webui container running" }
     else { Write-Note "open-webui container not running" ".\haven.ps1 up" }
   } else {
-    Write-Bad "Docker daemon isn't running" "start Docker Desktop, then: .\haven.ps1 up"
+    Write-Bad "Docker daemon isn't running" ".\haven.ps1 up   (auto-starts Docker Desktop)"
   }
 
   Write-Host ""
@@ -278,7 +314,7 @@ function Invoke-Status {
   } elseif (Test-DockerUp) {
     Write-Ok "Docker      daemon running"
   } else {
-    Write-Bad "Docker      daemon down" "start Docker Desktop"
+    Write-Bad "Docker      daemon down" ".\haven.ps1 up   (auto-starts Docker Desktop)"
   }
 
   if ($script:Fails -gt 0) { exit 1 }
@@ -286,20 +322,38 @@ function Invoke-Status {
 
 function Invoke-Up {
   Write-Say "> Haven Desk up (Windows)"
+  $dockerStarted = $false
+
+  # 0) Docker preflight - FIRST, before anything slow. A stopped daemon used to
+  # be discovered only after minutes of model pulls; now a missing install
+  # fails fast, and a stopped Docker Desktop is auto-started in the BACKGROUND
+  # so it boots (WSL2 and all) while the engine comes up and the models get ready.
+  if (-not (Test-DockerUp)) {
+    if (-not (Test-DockerInstalled) -and -not (Find-DockerDesktopExe)) {
+      Write-Bad "Docker isn't installed" ".\haven setup   (installs Docker Desktop + Ollama)"
+      exit 1
+    }
+    if (Start-DockerDesktop) {
+      Write-Host "  starting Docker Desktop in the background (it boots while the models get ready)..."
+      $dockerStarted = $true
+    } else {
+      Write-Note "Docker daemon isn't running and Docker Desktop wasn't found to auto-start" "start your Docker provider now, in another window - containers are the last step"
+    }
+  }
 
   # 1) Engine - native Ollama (GPU when present, never in Docker).
   if (-not (Test-Engine)) {
     if (Test-OllamaApp) {
       Write-Host "  starting the Ollama app..."
       Start-Process -FilePath $OllamaAppExe | Out-Null
-      if (-not (Wait-ForCheck 30 { Test-Engine })) {
+      if (-not (Wait-Dots 30 { Test-Engine } "waiting for Ollama on :11434")) {
         Write-Bad "Ollama didn't come up on :11434 within 30s" ".\haven.ps1 doctor"
         exit 1
       }
     } elseif (Get-Command ollama -ErrorAction SilentlyContinue) {
       Write-Host "  Ollama app not found; starting 'ollama serve' in the background..."
       Start-Process -FilePath "ollama" -ArgumentList "serve" -WindowStyle Hidden | Out-Null
-      if (-not (Wait-ForCheck 20 { Test-Engine })) {
+      if (-not (Wait-Dots 20 { Test-Engine } "waiting for Ollama on :11434")) {
         Write-Bad "Ollama didn't start" ".\haven.ps1 doctor"
         exit 1
       }
@@ -310,9 +364,11 @@ function Invoke-Up {
   }
   Write-Ok "engine up on :11434"
 
-  # 2) Models (light + quality tiers + the embedder). pull-models needs the
-  # ollama CLI; the installer adds it to the USER PATH, which a same-session
-  # terminal may not have picked up yet — self-heal from the app directory.
+  # 2) Models (light + quality tiers + the embedder). pull-models skips tags
+  # that are already present, so this is seconds on every run after the first.
+  # It needs the ollama CLI; the installer adds it to the USER PATH, which a
+  # same-session terminal may not have picked up yet — self-heal from the app
+  # directory.
   if (-not (Get-Command ollama -ErrorAction SilentlyContinue)) {
     $ollamaDir = if ($env:LOCALAPPDATA) { Join-Path $env:LOCALAPPDATA "Programs\Ollama" } else { $null }
     if ($ollamaDir -and (Test-Path (Join-Path $ollamaDir "ollama.exe"))) {
@@ -325,11 +381,20 @@ function Invoke-Up {
   & (Join-Path $PSScriptRoot "scripts\pull-models.ps1")
   if ($LASTEXITCODE -ne 0) { exit 1 }
 
-  # 3) Containers.
+  # 3) Containers - if Docker Desktop was auto-started in step 0 it's usually
+  # ready by now; wait out the rest of its boot (a WSL2 cold start can take a
+  # couple of minutes) instead of bailing.
   if (-not (Test-DockerUp)) {
-    Write-Bad "Docker daemon isn't running" "start Docker Desktop, then re-run: .\haven.ps1 up"
-    exit 1
+    if (-not (Wait-Dots 180 { Test-DockerUp } "waiting for the Docker daemon")) {
+      if ($dockerStarted) {
+        Write-Bad "Docker didn't come up within 3 minutes - a FIRST launch waits for you in its setup dialog (WSL2 may ask to reboot)" "finish Docker Desktop's startup, then re-run: .\haven up   (models are cached - the re-run takes seconds)"
+      } else {
+        Write-Bad "Docker daemon isn't running" "start Docker Desktop, then re-run: .\haven up   (models are cached - the re-run takes seconds)"
+      }
+      exit 1
+    }
   }
+  Write-Ok "docker daemon running"
   # The cockpit does calendar-day math (due dates, Today panel); hand it the
   # host timezone as an IANA name or the container computes days in UTC.
   # TryConvertWindowsIdToIanaId needs .NET 6+ (pwsh 7) — skip quietly on 5.1.
@@ -355,10 +420,8 @@ function Invoke-Up {
   }
 
   # 4) Wait for the surfaces (OWUI's first boot downloads an embedder - minutes).
-  if (Wait-ForCheck 90 { Test-Cockpit }) { Write-Ok "cockpit responding" }
-  else { Write-Note "cockpit still starting" ".\haven.ps1 status in a minute" }
-  if (Wait-ForCheck 30 { Test-Owui }) { Write-Ok "open webui responding" }
-  else { Write-Note "open webui still starting (first boot is slow)" ".\haven.ps1 status in a few minutes" }
+  if (-not (Wait-Dots 90 { Test-Cockpit } "waiting for the cockpit")) { Write-Note "cockpit still starting" ".\haven.ps1 status in a minute" }
+  if (-not (Wait-Dots 30 { Test-Owui } "waiting for Open WebUI")) { Write-Note "open webui still starting (first boot is slow)" ".\haven.ps1 status in a few minutes" }
 
   Write-Host ""
   Write-Say "Haven Desk is running"
@@ -413,7 +476,7 @@ function Invoke-Down {
   } else {
     Write-Note "Docker isn't running - nothing to stop"
   }
-  Write-Host "  The native Ollama app keeps running (it's your system engine) - quit it from the tray icon if you want."
+  Write-Host "  Native Ollama and Docker Desktop keep running - quit them from the tray if you want the RAM back."
 }
 
 function Show-Usage {

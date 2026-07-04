@@ -18,16 +18,34 @@ QUALITY="${OLLAMA_MODEL:-$DEFAULT_QUALITY}"
 LIGHT="${OLLAMA_LIGHT_MODEL:-gemma4:e4b}"
 EMBED="${EMBED_MODEL:-embeddinggemma}"
 
+# Skip tags that are already pulled: a repeat run must be seconds — and work
+# offline — not three registry round-trips and a wall of progress bars.
+# (`ollama list` needs the server; if it isn't reachable, fall back to pulling.)
+INSTALLED="$(ollama list 2>/dev/null | awk 'NR>1 {print $1}' || true)"
+have() {
+  case "$1" in
+    *:*) printf '%s\n' "$INSTALLED" | grep -qx "$1" ;;
+    *)   printf '%s\n' "$INSTALLED" | grep -qx -e "$1" -e "$1:latest" ;;
+  esac
+}
+pull() { # pull <tag> — no-op when present (run 'ollama pull <tag>' by hand to update)
+  if have "$1"; then
+    echo "  ✓ $1 already pulled"
+  else
+    ollama pull "$1"
+  fi
+}
+
 # LIGHT first: it's the default the app actually needs. A failed QUALITY pull
 # (typo'd tag, MLX on the wrong platform) must never strand a machine with
 # zero usable models, so QUALITY is pulled last and soft-fails.
-echo "Pulling chat model: $LIGHT"
-ollama pull "$LIGHT"
+echo "Chat model (light tier): $LIGHT"
+pull "$LIGHT"
 
-echo "Pulling embedding model (for memory ranking + Open WebUI RAG): $EMBED"
-ollama pull "$EMBED" || echo "  (embedding model optional for now — skipping)"
+echo "Embedding model (for memory ranking + Open WebUI RAG): $EMBED"
+pull "$EMBED" || echo "  (embedding model optional for now — skipping)"
 
 if [ "$QUALITY" != "$LIGHT" ]; then
-  echo "Pulling quality chat model: $QUALITY"
-  ollama pull "$QUALITY" || echo "  (quality tier failed to pull — the light tier still works; run 'ollama pull $QUALITY' later)"
+  echo "Quality chat model: $QUALITY"
+  pull "$QUALITY" || echo "  (quality tier failed to pull — the light tier still works; run 'ollama pull $QUALITY' later)"
 fi

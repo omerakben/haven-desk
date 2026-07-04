@@ -113,8 +113,11 @@ Windows (PowerShell or cmd, from the repo folder):
 .\haven down    # stop the containers when you're done
 ```
 
-`up` starts native Ollama if needed, pulls the model tiers plus the embedder,
-then builds & launches the cockpit + Open WebUI containers.
+`up` handles the whole stack in fail-fast order: it checks Docker first and
+auto-starts Docker Desktop if it isn't running (it boots in the background
+while the models get ready), starts native Ollama, pulls only the models you
+don't already have — a re-run takes seconds — then builds & launches the
+cockpit + Open WebUI containers.
 Then open **http://localhost:4141**.
 
 Also there for you (same on Windows with `.\haven`):

@@ -18,6 +18,7 @@ ENGINE_URL="http://localhost:11434"
 COCKPIT_URL="http://localhost:${COCKPIT_PORT:-4141}"
 OWUI_URL="http://localhost:${OWUI_PORT:-4142}"
 OLLAMA_APP="/Applications/Ollama.app"
+DOCKER_BACKEND_LOG="$HOME/Library/Containers/com.docker.docker/Data/log/host/com.docker.backend.log"
 
 FAILS=0
 
@@ -31,17 +32,45 @@ docker_installed() { command -v docker >/dev/null 2>&1; }
 engine_tags()    { curl -fsS --max-time 3 "$ENGINE_URL/api/tags" 2>/dev/null || true; }
 model_pulled()   { engine_tags | grep -q "\"$1"; }
 docker_up()      { docker info >/dev/null 2>&1; }
+docker_backend_crashed() {
+  # Docker Desktop's known bad state: the backend crashes during launch (seen
+  # on old app versions after a macOS update — "starting electron:
+  # unmarshaling start request: unexpected EOF"). No amount of retrying the
+  # launch fixes it; updating Docker Desktop does.
+  [ -f "$DOCKER_BACKEND_LOG" ] && tail -200 "$DOCKER_BACKEND_LOG" 2>/dev/null | grep -q "backend crashed"
+}
 cockpit_health() { curl -fsS --max-time 3 "$COCKPIT_URL/api/health" 2>/dev/null || true; }
 cockpit_responds() { [ -n "$(cockpit_health)" ]; }
 owui_code()      { curl -s -o /dev/null -w "%{http_code}" --max-time 3 "$OWUI_URL" 2>/dev/null || echo "000"; }
 owui_responds()  { case "$(owui_code)" in 2*|3*) return 0 ;; *) return 1 ;; esac; }
 
-wait_for() { # wait_for <seconds> <check-fn>
-  local seconds=$1 fn=$2 i
+start_docker_desktop() {
+  # Docker Desktop 4.37+ ships `docker desktop start` — the dependable path:
+  # on some installs `open -a Docker` crashes the backend during launch
+  # ("starting electron: unmarshaling start request: unexpected EOF" in
+  # ~/Library/Containers/com.docker.docker/Data/log/host/com.docker.backend.log)
+  # while the CLI start succeeds. It blocks until the daemon is ready, so
+  # background it to overlap the boot with the engine + model steps. Older
+  # installs fall back to launching the app.
+  if pgrep -qf "docker desktop start" 2>/dev/null; then
+    return 0 # a start is already in flight — don't stack another
+  fi
+  if docker desktop --help >/dev/null 2>&1; then
+    nohup docker desktop start >/tmp/havendesk-docker-start.log 2>&1 &
+  else
+    open -g -a Docker
+  fi
+}
+
+wait_dots() { # wait_dots <seconds> <check-fn> <label> — progress line, ✓/✗ at the end
+  local seconds=$1 fn=$2 label=$3 i
+  printf "  %s" "$label"
   for i in $(seq 1 "$seconds"); do
-    if "$fn"; then return 0; fi
+    if "$fn"; then printf " \033[32m✓\033[0m\n"; return 0; fi
+    printf "."
     sleep 1
   done
+  printf " \033[31m✗\033[0m\n"
   return 1
 }
 
@@ -98,7 +127,11 @@ cmd_doctor() {
     if echo "$running" | grep -qx cockpit; then ok "cockpit container running"; else note "cockpit container not running" "./haven up"; fi
     if echo "$running" | grep -qx open-webui; then ok "open-webui container running"; else note "open-webui container not running" "./haven up"; fi
   else
-    bad "Docker daemon isn't running" "start Docker Desktop, then: ./haven up"
+    if docker_backend_crashed; then
+      bad "Docker daemon isn't running — its backend is CRASHING on launch (see $DOCKER_BACKEND_LOG)" "update Docker Desktop: brew upgrade --cask docker-desktop  (old versions break after macOS updates; images/volumes are kept)"
+    else
+      bad "Docker daemon isn't running" "./haven up  (auto-starts Docker Desktop)"
+    fi
   fi
 
   echo
@@ -173,7 +206,7 @@ cmd_status() {
   elif docker_up; then
     ok "Docker      daemon running"
   else
-    bad "Docker      daemon down" "start Docker Desktop"
+    bad "Docker      daemon down" "./haven up  (auto-starts Docker Desktop)"
   fi
 
   [ "$FAILS" -eq 0 ] || exit 1
@@ -181,13 +214,35 @@ cmd_status() {
 
 cmd_up() {
   say "▶ Haven Desk up"
+  local docker_started=""
+
+  # 0) Docker preflight — FIRST, before anything slow. A stopped daemon used to
+  # be discovered only after minutes of model pulls; now a missing install
+  # fails fast, and a stopped Docker Desktop / OrbStack is auto-started in the
+  # BACKGROUND so it boots while the engine comes up and the models get ready.
+  if ! docker_up; then
+    if [ -d /Applications/Docker.app ]; then
+      echo "  starting Docker Desktop in the background (it boots while the models get ready)…"
+      start_docker_desktop
+      docker_started=1
+    elif [ -d /Applications/OrbStack.app ]; then
+      echo "  starting OrbStack in the background (it boots while the models get ready)…"
+      open -g -a OrbStack
+      docker_started=1
+    elif ! docker_installed; then
+      bad "Docker isn't installed" "./haven setup  (installs Docker Desktop + the Ollama app)"
+      exit 1
+    else
+      note "Docker daemon isn't running and there's no Docker Desktop/OrbStack app to auto-start" "start your Docker provider now, in another window (Linux: sudo systemctl start docker) — containers are the last step"
+    fi
+  fi
 
   # 1) Engine — native, official app (GGUF needs its bundled llama-server).
   if ! engine_up; then
     if [ -d "$OLLAMA_APP" ]; then
       echo "  starting the Ollama app…"
-      open -a Ollama
-      if ! wait_for 30 engine_up; then
+      open -g -a Ollama
+      if ! wait_dots 30 engine_up "waiting for Ollama on :11434"; then
         bad "Ollama didn't come up on :11434 within 30s" "./haven doctor"
         exit 1
       fi
@@ -196,7 +251,7 @@ cmd_up() {
       # breaks GGUF — doctor will flag it.
       echo "  Ollama app not found; starting 'ollama serve' (run ./haven doctor to vet this install)…"
       nohup ollama serve >/tmp/havendesk-ollama.log 2>&1 &
-      if ! wait_for 20 engine_up; then
+      if ! wait_dots 20 engine_up "waiting for Ollama on :11434"; then
         bad "Ollama didn't start" "./haven doctor"
         exit 1
       fi
@@ -207,8 +262,10 @@ cmd_up() {
   fi
   ok "engine up on :11434"
 
-  # 2) Models (light + quality tiers + the embedder). pull-models needs the
-  # `ollama` CLI; the app bundles one — self-heal PATH if the symlink is absent.
+  # 2) Models (light + quality tiers + the embedder). pull-models skips tags
+  # that are already present, so this is seconds — and offline-safe — on every
+  # run after the first. It needs the `ollama` CLI; the app bundles one —
+  # self-heal PATH if the symlink is absent.
   if ! command -v ollama >/dev/null 2>&1; then
     if [ -x "$OLLAMA_APP/Contents/Resources/ollama" ]; then
       export PATH="$OLLAMA_APP/Contents/Resources:$PATH"
@@ -219,11 +276,21 @@ cmd_up() {
   fi
   bash scripts/pull-models.sh
 
-  # 3) Containers.
+  # 3) Containers — if Docker was auto-started in step 0 it's usually ready by
+  # now; wait out the rest of its boot instead of bailing.
   if ! docker_up; then
-    bad "Docker daemon isn't running" "start Docker Desktop, then re-run: ./haven up"
-    exit 1
+    if ! wait_dots 120 docker_up "waiting for the Docker daemon"; then
+      if docker_backend_crashed; then
+        bad "Docker Desktop's backend is CRASHING on launch — retrying won't help" "update Docker Desktop: brew upgrade --cask docker-desktop  (if brew balks, run the reinstall command it prints; images/volumes are kept) — then: ./haven up"
+      elif [ -n "$docker_started" ]; then
+        bad "Docker didn't come up within 2 minutes — a FIRST launch waits for you to accept its setup dialog" "finish Docker Desktop's startup (check its window; log: /tmp/havendesk-docker-start.log), then re-run: ./haven up — models are cached, the re-run takes seconds"
+      else
+        bad "Docker daemon isn't running" "start Docker Desktop, then re-run: ./haven up — models are cached, the re-run takes seconds"
+      fi
+      exit 1
+    fi
   fi
+  ok "docker daemon running"
   # The cockpit does calendar-day math (due dates, Today panel); hand it the
   # host's IANA timezone or the container computes days in UTC.
   if [ -z "${TZ:-}" ] && [ -L /etc/localtime ]; then
@@ -236,8 +303,8 @@ cmd_up() {
   docker compose up -d --build
 
   # 4) Wait for the surfaces (OWUI's first boot downloads an embedder — minutes).
-  if wait_for 90 cockpit_responds; then ok "cockpit responding"; else note "cockpit still starting" "./haven status in a minute"; fi
-  if wait_for 30 owui_responds; then ok "open webui responding"; else note "open webui still starting (first boot is slow)" "./haven status in a few minutes"; fi
+  if ! wait_dots 90 cockpit_responds "waiting for the cockpit"; then note "cockpit still starting" "./haven status in a minute"; fi
+  if ! wait_dots 30 owui_responds "waiting for Open WebUI"; then note "open webui still starting (first boot is slow)" "./haven status in a few minutes"; fi
 
   echo
   say "✅ Haven Desk is running"
@@ -288,7 +355,7 @@ cmd_down() {
   else
     note "Docker isn't running — nothing to stop"
   fi
-  echo "  The native Ollama app keeps running (it's your system engine) — quit it from the menu bar if you want."
+  echo "  Native Ollama and Docker Desktop keep running — quit them from the menu bar if you want the RAM back."
 }
 
 usage() {
