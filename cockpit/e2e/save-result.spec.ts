@@ -26,6 +26,9 @@ test.describe("save a result", () => {
     await page.getByRole("button", { name: "Go" }).click();
 
     await expect(page.getByText("A polished reply you can send.")).toBeVisible();
+    const refineBox = await page.getByRole("button", { name: "Shorter" }).boundingBox();
+    expect(refineBox).not.toBeNull();
+    expect(refineBox!.height).toBeGreaterThanOrEqual(32);
     // reply-to-message has no canSaveTasks flag.
     await expect(page.getByRole("button", { name: "Save as tasks" })).toHaveCount(0);
 

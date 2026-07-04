@@ -142,7 +142,7 @@ export function RecentItems({
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-7 w-7"
+                  className="h-8 w-8"
                   aria-label="Copy"
                   onClick={() => {
                     navigator.clipboard.writeText(it.body);
@@ -155,7 +155,7 @@ export function RecentItems({
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-7 w-7"
+                    className="h-8 w-8"
                     aria-label="Edit"
                     onClick={() => setEditing(it)}
                   >
@@ -165,7 +165,7 @@ export function RecentItems({
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-7 w-7"
+                  className="h-8 w-8"
                   aria-label="Delete"
                   onClick={() => remove(it.id)}
                 >
