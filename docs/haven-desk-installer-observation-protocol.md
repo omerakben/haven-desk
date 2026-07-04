@@ -6,8 +6,7 @@ A one-page recipe for watching 2-3 non-technical users try the signed macOS inst
 
 - A Mac that has never had this project on it. A guest account or a spare machine both work; do not use your own dev machine (too much pre-installed context: Docker, Ollama, Homebrew, etc.).
 - Screen recording on, with the participant's consent, from before they see any instructions to after they see the app running (or give up). QuickTime Player's "New Screen Recording" is enough.
-- The signed `HavenDeskSetup.dmg` on a USB stick, or a download link, so the participant can get it onto that machine themselves. Watch how they get it there too — that step is part of the test.
-- A downloaded/cloned copy of the Haven Desk repo folder must also be reachable to the participant (the installer app is meant to sit next to it, same as `Haven Desk Setup.command` today). Decide up front whether the repo is already on the test machine or the participant has to fetch it, and note which you did — that changes the difficulty.
+- The signed `HavenDeskSetup.dmg` on a USB stick, or a download link, so the participant can get it onto that machine themselves. Watch how they get it there too — that step is part of the test. The dmg is the only thing they get: the installer app downloads Haven Desk into `~/HavenDesk` by itself.
 - A timer, and this document, for the observer. Do not have the participant read this document.
 
 ## The task script (read aloud, once, at the start)
@@ -30,10 +29,10 @@ For each of these, note the timestamp, what they clicked or typed, and what they
 
 - [ ] Getting the dmg onto the machine and opening it
 - [ ] Seeing the mounted volume / finding the app inside it
-- [ ] Realizing the app needs to sit next to the downloaded repo folder (or wherever your test setup requires)
-- [ ] Double-clicking the app for the first time
+- [ ] Double-clicking the app for the first time (from the mounted dmg, or after dragging it somewhere)
 - [ ] The "wants to control Terminal" permission prompt
 - [ ] Terminal opening and showing setup progress
+- [ ] The download step (the app fetches Haven Desk into `~/HavenDesk` — note if they think it's frozen)
 - [ ] Ollama / Docker prerequisite installs, if triggered (these take real time — note if the participant thinks it's frozen)
 - [ ] The browser opening to the running app
 - [ ] Typing a question and getting an answer
