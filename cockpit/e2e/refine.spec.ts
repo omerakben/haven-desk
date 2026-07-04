@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 
 // Route-mocked: exercises the universal refine through the refactored useAiTool
 // (run → runStream, then refine → runStream over the current output). Uses the
-// Prompt Optimizer (AiToolShell) as the host tool.
+// Prompt Optimizer (default local-Gemma mode) as the host tool.
 async function mockOptimize(page: Page, text: string) {
   await page.route("**/api/optimize", (r) => r.fulfill({ contentType: "text/plain", body: text }));
 }
