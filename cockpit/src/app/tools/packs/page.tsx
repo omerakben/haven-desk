@@ -1,4 +1,4 @@
-import { CircleCheck, CircleAlert, ShieldCheck } from "lucide-react";
+import { CircleCheck, CircleAlert, ShieldCheck, TriangleAlert } from "lucide-react";
 
 import { prisma } from "@/lib/db";
 import { EXAMPLE_PACKS } from "@/lib/packs/examples";
@@ -98,6 +98,17 @@ export default async function PacksPage() {
                     {validation.summary.taskSeeds} tasks
                     {pack.routes.length > 0 && <> · surfaces {pack.routes.length} tools</>}
                   </p>
+                  {validation.issues
+                    .filter((i) => i.severity === "WARN")
+                    .map((issue, i) => (
+                      <p
+                        key={`${issue.field}-${i}`}
+                        className="mt-1 flex items-start gap-1.5 text-xs text-[hsl(var(--badge-warning-fg))]"
+                      >
+                        <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                        <span>Note: {issue.message}</span>
+                      </p>
+                    ))}
                 </div>
 
                 <div>

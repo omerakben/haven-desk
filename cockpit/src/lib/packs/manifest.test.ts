@@ -5,7 +5,7 @@ import {
   validatePackManifest,
   type PluginManifest,
 } from "./manifest";
-import { qaProductOpsPack, smallBusinessOpsPack } from "./examples";
+import { EXAMPLE_PACKS, qaProductOpsPack, smallBusinessOpsPack } from "./examples";
 
 // A known-good L0 manifest. Each test clones this and breaks exactly one rule,
 // the way adrLint.test.ts feeds one malformed ADR per assertion.
@@ -299,6 +299,40 @@ describe("validatePackManifest — high-stakes guardrails (hard gate)", () => {
     const r = validatePackManifest(m);
     expect(errorField(r, "setupChecks")).toBe(false);
     expect(r.ok).toBe(true);
+  });
+});
+
+describe("validatePackManifest — pack depth (outcome gate)", () => {
+  it("warns when a pack has templates but saves no task or fact on install", () => {
+    const m = validManifest();
+    m.templates = [{ slug: "t-a", kind: "prompt", name: "A", body: "x" }];
+    m.taskSeeds = [];
+    m.memoryFacts = [];
+    const r = validatePackManifest(m);
+    expect(warnField(r, "taskSeeds")).toBe(true);
+    expect(r.ok).toBe(true);
+  });
+
+  it("does not warn when the pack has at least one task seed", () => {
+    const m = validManifest();
+    m.templates = [{ slug: "t-a", kind: "prompt", name: "A", body: "x" }];
+    m.taskSeeds = [{ sourceKey: "s-1", title: "Do a thing" }];
+    m.memoryFacts = [];
+    expect(warnField(validatePackManifest(m), "taskSeeds")).toBe(false);
+  });
+
+  it("does not warn when the pack has at least one memory fact (a fact counts as a saved outcome)", () => {
+    const m = validManifest();
+    m.templates = [{ slug: "t-a", kind: "prompt", name: "A", body: "x" }];
+    m.taskSeeds = [];
+    m.memoryFacts = [{ sourceKey: "f-1", value: "some fact" }];
+    expect(warnField(validatePackManifest(m), "taskSeeds")).toBe(false);
+  });
+
+  it("EXAMPLE_PACKS ship with zero pack-depth warnings", () => {
+    for (const pack of EXAMPLE_PACKS) {
+      expect(warnField(validatePackManifest(pack), "taskSeeds")).toBe(false);
+    }
   });
 });
 
