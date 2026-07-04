@@ -209,11 +209,25 @@ things, not just a promise:
   (`COCKPIT_PORT`, `OWUI_PORT`) bind to `127.0.0.1`, not all interfaces — so
   nothing on your network can reach the cockpit or Open WebUI unless you ask
   for it.
-- **`HOST_BIND=0.0.0.0` is the explicit LAN opt-in.** Set it before `./haven up`
-  (or `.\haven.ps1 up`) to publish both ports on all interfaces. Do this only
-  after enabling `WEBUI_AUTH=True` on Open WebUI (see
-  [Notes for sharing](#notes-for-sharing) below) — the default `WEBUI_AUTH=False`
-  is fine for single-user localhost use, not for a shared network.
+- **`HOST_BIND=0.0.0.0` is the explicit LAN opt-in — but it's not the whole
+  recipe.** `HOST_BIND` only moves which interfaces the ports are published
+  on; the cockpit's Open WebUI links (sidebar, project RAG deep-links) are
+  baked in at `NEXT_PUBLIC_OWUI_URL`, which defaults to
+  `http://localhost:4142` — still `localhost`, so it silently breaks for
+  anyone else on the LAN unless you also override it. The compact recipe:
+
+  ```sh
+  # 1) enable auth on Open WebUI FIRST (docker-compose.yml: WEBUI_AUTH=True) —
+  #    the default WEBUI_AUTH=False is fine for single-user localhost only.
+  # 2) bind on all interfaces + point the baked-in OWUI link at your LAN IP:
+  HOST_BIND=0.0.0.0 NEXT_PUBLIC_OWUI_URL=http://<your-machine-LAN-ip>:4142 ./haven up
+  ```
+
+  Once bound this way, anyone on the LAN who can reach the cockpit can also
+  reach the quick-capture endpoint (still token-authed, but the token is
+  only as secret as your network). Automatically deriving the Open WebUI URL
+  from the incoming request's host, instead of a fixed env var, is a noted
+  future enhancement — not implemented today.
 
 ## Roadmap (next phases)
 

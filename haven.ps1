@@ -116,6 +116,88 @@ function Test-Owui {
   } catch { return $false }
 }
 
+function Get-ComposeConfig {
+  # `docker compose config` resolves the compose file client-side (env
+  # substitution + normalization to canonical YAML) - no daemon needed. Used
+  # by the doctor Privacy checks so they assert on what will ACTUALLY run,
+  # not a textual guess. Returns $null on any failure (missing/invalid file,
+  # docker CLI erroring, ...); callers degrade to a textual grep.
+  # Local EAP: WinPS 5.1 turns native stderr into a terminating error under
+  # Stop (the same crash class Test-DockerUp guards against).
+  $ErrorActionPreference = "Continue"
+  try {
+    $out = docker compose config 2>$null
+    if ($LASTEXITCODE -ne 0 -or -not $out) { return $null }
+    return ($out -join "`n")
+  } catch { return $null }
+}
+
+function Get-ComposeServiceBlock([string]$Config, [string]$Service) {
+  # Extracts one top-level service's block: from just after "  <svc>:" to
+  # just before the next 2-space-indented service key or a 0-indent
+  # top-level key (networks:/volumes:/...). Depends on service properties
+  # always being indented >=4 spaces, which canonical compose config output
+  # guarantees.
+  $lines = $Config -split "`r?`n"
+  $out = New-Object System.Collections.Generic.List[string]
+  $found = $false
+  $startPattern = "^  " + [regex]::Escape($Service) + ":\s*$"
+  foreach ($line in $lines) {
+    if (-not $found) {
+      if ($line -match $startPattern) { $found = $true }
+      continue
+    }
+    if ($line -match "^\S" -or $line -match "^  [A-Za-z0-9_.-]+:") { break }
+    [void]$out.Add($line)
+  }
+  return ($out -join "`n")
+}
+
+function Test-PrivacyResolved([string]$Config) {
+  $cockpitBlock = Get-ComposeServiceBlock $Config "cockpit"
+  $owuiBlock = Get-ComposeServiceBlock $Config "open-webui"
+
+  if ($cockpitBlock -match '(?m)^\s*NEXT_TELEMETRY_DISABLED:\s*"?1"?\s*$') {
+    Write-Ok "Next.js telemetry disabled (resolved compose config)"
+  } else {
+    Write-Bad "Next.js telemetry not disabled in the resolved cockpit config" "add NEXT_TELEMETRY_DISABLED=1 to the cockpit environment in docker-compose.yml"
+  }
+
+  if ($owuiBlock -match '(?im)^\s*ANONYMIZED_TELEMETRY:\s*"?false"?\s*$' -and $owuiBlock -match '(?m)^\s*DO_NOT_TRACK:') {
+    Write-Ok "Open WebUI telemetry disabled (resolved compose config)"
+  } else {
+    Write-Bad "Open WebUI telemetry not fully disabled in the resolved config" "set ANONYMIZED_TELEMETRY=False and DO_NOT_TRACK on the open-webui service in docker-compose.yml"
+  }
+
+  $hostIps = @([regex]::Matches($Config, '(?m)^\s*host_ip:\s*(\S+)') | ForEach-Object { $_.Groups[1].Value })
+  $badIps = @($hostIps | Where-Object { $_ -ne "127.0.0.1" })
+  if ($hostIps.Count -gt 0 -and $badIps.Count -eq 0) {
+    Write-Ok "Both published ports bind to 127.0.0.1 only (resolved compose config)"
+  } elseif ($badIps.Count -gt 0) {
+    Write-Note "A published port binds beyond 127.0.0.1 ($($badIps -join ' '))" "expected if you opted in via HOST_BIND for LAN sharing - see README's Privacy posture section (enable WEBUI_AUTH first)"
+  } else {
+    Write-Note "Could not read port host_ip bindings from the resolved config" "run 'docker compose config' and check the ports: sections manually"
+  }
+}
+
+function Test-PrivacyTextual([string]$ComposeContent) {
+  if ($ComposeContent -and $ComposeContent.Contains("NEXT_TELEMETRY_DISABLED")) {
+    Write-Ok "Next.js telemetry disabled in compose (textual check)"
+  } else {
+    Write-Bad "Next.js telemetry not disabled in compose" "add NEXT_TELEMETRY_DISABLED=1 to the cockpit environment in docker-compose.yml"
+  }
+  if ($ComposeContent -and $ComposeContent.Contains("ANONYMIZED_TELEMETRY=False") -and $ComposeContent.Contains("DO_NOT_TRACK")) {
+    Write-Ok "Open WebUI telemetry disabled in compose (textual check)"
+  } else {
+    Write-Bad "Open WebUI telemetry not disabled in compose" "set ANONYMIZED_TELEMETRY=False and DO_NOT_TRACK on the open-webui service in docker-compose.yml"
+  }
+  if ($ComposeContent -and $ComposeContent.Contains('HOST_BIND:-127.0.0.1')) {
+    Write-Ok "Web ports bind to this machine only (127.0.0.1) by default (textual check)"
+  } else {
+    Write-Note "Web ports don't default to loopback-only binding" 'confirm the port mappings in docker-compose.yml use ${HOST_BIND:-127.0.0.1}'
+  }
+}
+
 function Wait-Dots([int]$Seconds, [scriptblock]$Check, [string]$Label) {
   # Progress line with a dot per second — silence for 90s reads as a hang.
   Write-Host "  $Label" -NoNewline
@@ -237,16 +319,19 @@ function Invoke-Doctor {
 
   Write-Host ""
   Write-Say "Privacy"
-  $composeContent = Get-Content -Raw -Path (Join-Path $PSScriptRoot "docker-compose.yml") -ErrorAction SilentlyContinue
-  if ($composeContent -and $composeContent.Contains("NEXT_TELEMETRY_DISABLED")) {
-    Write-Ok "Next.js telemetry disabled in compose"
+  if (Test-DockerInstalled) {
+    $composeConfig = Get-ComposeConfig
+    if ($composeConfig) {
+      Test-PrivacyResolved $composeConfig
+    } else {
+      Write-Note "docker compose config produced no output - checked the compose file textually instead" "run 'docker compose config' directly to see the parser error"
+      $composeContent = Get-Content -Raw -Path (Join-Path $PSScriptRoot "docker-compose.yml") -ErrorAction SilentlyContinue
+      Test-PrivacyTextual $composeContent
+    }
   } else {
-    Write-Bad "Next.js telemetry not disabled in compose" "add NEXT_TELEMETRY_DISABLED=1 to the cockpit environment in docker-compose.yml"
-  }
-  if ($composeContent -and $composeContent.Contains('HOST_BIND:-127.0.0.1')) {
-    Write-Ok "Web ports bind to this machine only (127.0.0.1)"
-  } else {
-    Write-Note "Web ports don't default to loopback-only binding" 'confirm the port mappings in docker-compose.yml use ${HOST_BIND:-127.0.0.1}'
+    Write-Note "Docker CLI not found - checked the compose file textually" ""
+    $composeContent = Get-Content -Raw -Path (Join-Path $PSScriptRoot "docker-compose.yml") -ErrorAction SilentlyContinue
+    Test-PrivacyTextual $composeContent
   }
 
   Write-Host ""

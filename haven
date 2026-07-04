@@ -44,6 +44,77 @@ cockpit_responds() { [ -n "$(cockpit_health)" ]; }
 owui_code()      { curl -s -o /dev/null -w "%{http_code}" --max-time 3 "$OWUI_URL" 2>/dev/null || echo "000"; }
 owui_responds()  { case "$(owui_code)" in 2*|3*) return 0 ;; *) return 1 ;; esac; }
 
+# `docker compose config` resolves the compose file client-side (env
+# substitution + normalization to canonical YAML) — no daemon needed. Used by
+# the doctor Privacy checks so they assert on what will ACTUALLY run, not a
+# textual guess. Empty output means it failed (missing/invalid file, docker
+# CLI erroring, …); callers degrade to a textual grep.
+compose_config() { docker compose config 2>/dev/null || true; }
+
+# Extracts one top-level service's block from `docker compose config` output:
+# from just after "  <svc>:" to just before the next 2-space-indented service
+# key or a 0-indent top-level key (networks:/volumes:/…). Depends on the
+# service properties always being indented >=4 spaces, which the canonical
+# `docker compose config` output guarantees.
+compose_service_block() { # $1=full config text  $2=service name
+  awk -v svc="$2" '
+    $0 ~ "^  "svc":[ \t]*$" { found=1; next }
+    found && (/^[^ ]/ || /^  [A-Za-z0-9_.-]+:/) { exit }
+    found { print }
+  ' <<< "$1"
+}
+
+# Textual fallback (substring grep on the raw compose file) — used when the
+# docker CLI is unavailable, or `docker compose config` fails to resolve.
+privacy_checks_textual() {
+  if grep -q "NEXT_TELEMETRY_DISABLED" docker-compose.yml 2>/dev/null; then
+    ok "Next.js telemetry disabled in compose (textual check)"
+  else
+    bad "Next.js telemetry not disabled in compose" "add NEXT_TELEMETRY_DISABLED=1 to the cockpit environment in docker-compose.yml"
+  fi
+  if grep -q "ANONYMIZED_TELEMETRY=False" docker-compose.yml 2>/dev/null && grep -q "DO_NOT_TRACK" docker-compose.yml 2>/dev/null; then
+    ok "Open WebUI telemetry disabled in compose (textual check)"
+  else
+    bad "Open WebUI telemetry not disabled in compose" "set ANONYMIZED_TELEMETRY=False and DO_NOT_TRACK on the open-webui service in docker-compose.yml"
+  fi
+  if grep -q 'HOST_BIND:-127.0.0.1' docker-compose.yml 2>/dev/null; then
+    ok "Web ports bind to this machine only (127.0.0.1) by default (textual check)"
+  else
+    note "Web ports don't default to loopback-only binding" "confirm the port mappings in docker-compose.yml use \${HOST_BIND:-127.0.0.1}"
+  fi
+}
+
+# Real checks against the RESOLVED config (env substitution applied, so this
+# catches a misconfigured .env the textual check can't see).
+privacy_checks_resolved() { # $1 = docker compose config output
+  local cfg="$1" cockpit_block owui_block host_ips bad_ips
+  cockpit_block=$(compose_service_block "$cfg" cockpit)
+  owui_block=$(compose_service_block "$cfg" open-webui)
+
+  if echo "$cockpit_block" | grep -qE '^[[:space:]]*NEXT_TELEMETRY_DISABLED:[[:space:]]*"?1"?[[:space:]]*$'; then
+    ok "Next.js telemetry disabled (resolved compose config)"
+  else
+    bad "Next.js telemetry not disabled in the resolved cockpit config" "add NEXT_TELEMETRY_DISABLED=1 to the cockpit environment in docker-compose.yml"
+  fi
+
+  if echo "$owui_block" | grep -qiE '^[[:space:]]*ANONYMIZED_TELEMETRY:[[:space:]]*"?false"?[[:space:]]*$' \
+    && echo "$owui_block" | grep -qE '^[[:space:]]*DO_NOT_TRACK:'; then
+    ok "Open WebUI telemetry disabled (resolved compose config)"
+  else
+    bad "Open WebUI telemetry not fully disabled in the resolved config" "set ANONYMIZED_TELEMETRY=False and DO_NOT_TRACK on the open-webui service in docker-compose.yml"
+  fi
+
+  host_ips=$(echo "$cfg" | grep -E '^[[:space:]]*host_ip:' | awk '{print $2}')
+  bad_ips=$(echo "$host_ips" | grep -vx "127.0.0.1" || true)
+  if [ -n "$host_ips" ] && [ -z "$bad_ips" ]; then
+    ok "Both published ports bind to 127.0.0.1 only (resolved compose config)"
+  elif [ -n "$bad_ips" ]; then
+    note "A published port binds beyond 127.0.0.1 ($(echo "$bad_ips" | tr '\n' ' ' | sed 's/[[:space:]]*$//'))" "expected if you opted in via HOST_BIND for LAN sharing — see README's Privacy posture section (enable WEBUI_AUTH first)"
+  else
+    note "Could not read port host_ip bindings from the resolved config" "run 'docker compose config' and check the ports: sections manually"
+  fi
+}
+
 start_docker_desktop() {
   # Docker Desktop 4.37+ ships `docker desktop start` — the dependable path:
   # on some installs `open -a Docker` crashes the backend during launch
@@ -136,15 +207,18 @@ cmd_doctor() {
 
   echo
   say "Privacy"
-  if grep -q "NEXT_TELEMETRY_DISABLED" docker-compose.yml 2>/dev/null; then
-    ok "Next.js telemetry disabled in compose"
+  local cfg
+  if docker_installed; then
+    cfg="$(compose_config)"
+    if [ -n "$cfg" ]; then
+      privacy_checks_resolved "$cfg"
+    else
+      note "docker compose config produced no output — checked the compose file textually instead" "run 'docker compose config' directly to see the parser error"
+      privacy_checks_textual
+    fi
   else
-    bad "Next.js telemetry not disabled in compose" "add NEXT_TELEMETRY_DISABLED=1 to the cockpit environment in docker-compose.yml"
-  fi
-  if grep -q 'HOST_BIND:-127.0.0.1' docker-compose.yml 2>/dev/null; then
-    ok "Web ports bind to this machine only (127.0.0.1)"
-  else
-    note "Web ports don't default to loopback-only binding" "confirm the port mappings in docker-compose.yml use \${HOST_BIND:-127.0.0.1}"
+    note "Docker CLI not found — checked the compose file textually" ""
+    privacy_checks_textual
   fi
 
   echo
