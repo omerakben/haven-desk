@@ -143,19 +143,25 @@ export function TemplatesBrowser({ templates, initialRunId }: { templates: Brows
                         )}
                       </div>
                       <div className="mt-auto flex items-center gap-1.5 pt-1">
-                        <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => setRunning(t)}>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-8 px-2 text-xs"
+                          aria-label={`Use ${t.name}`}
+                          onClick={() => setRunning(t)}
+                        >
                           <Play className="mr-1 h-3.5 w-3.5" /> Use
                         </Button>
                         {/* Custom templates edit in place; shipped built-ins are
                             read-only, so they fork into a custom copy ("Customize").
                             Both deep-link to the Prompt Library with the right dialog. */}
-                        <Button asChild size="sm" variant="ghost" className="h-7 px-2 text-xs text-muted-foreground">
+                        <Button asChild size="sm" variant="ghost" className="h-8 px-2 text-xs text-muted-foreground">
                           {t.builtin ? (
-                            <Link href={`/tools/prompt-library?duplicate=${t.id}`}>
+                            <Link href={`/tools/prompt-library?duplicate=${t.id}`} aria-label={`Customize ${t.name}`}>
                               <Copy className="mr-1 h-3.5 w-3.5" /> Customize
                             </Link>
                           ) : (
-                            <Link href={`/tools/prompt-library?edit=${t.id}`}>
+                            <Link href={`/tools/prompt-library?edit=${t.id}`} aria-label={`Edit ${t.name}`}>
                               <Pencil className="mr-1 h-3.5 w-3.5" /> Edit
                             </Link>
                           )}
@@ -164,7 +170,7 @@ export function TemplatesBrowser({ templates, initialRunId }: { templates: Brows
                           <Button
                             size="sm"
                             variant="ghost"
-                            className="ml-auto h-7 w-7 px-0 text-muted-foreground hover:text-destructive"
+                            className="ml-auto h-8 w-8 px-0 text-muted-foreground hover:text-destructive"
                             aria-label={`Delete ${t.name}`}
                             title="Delete"
                             disabled={busy}

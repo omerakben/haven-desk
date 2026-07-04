@@ -226,7 +226,7 @@ export function EvalCaseGenerator() {
                             key={v}
                             size="sm"
                             variant={current === v ? "secondary" : "ghost"}
-                            className="h-6 px-1.5 text-[11px]"
+                            className="h-8 px-2 text-xs"
                             disabled={!!accepted[idx]}
                             onClick={() => setVerdictOverrides((m) => ({ ...m, [idx]: v }))}
                           >

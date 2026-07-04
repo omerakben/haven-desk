@@ -360,7 +360,7 @@ export function SmartGuideComposer() {
           <Button
             variant="outline"
             size="sm"
-            className="h-7 px-2 text-xs"
+            className="h-8 px-2 text-xs"
             onClick={saveNote}
             disabled={!pasteBack.trim() || savedNote}
           >
@@ -371,7 +371,7 @@ export function SmartGuideComposer() {
           <Button
             variant="outline"
             size="sm"
-            className="h-7 px-2 text-xs"
+            className="h-8 px-2 text-xs"
             onClick={suggestFacts}
             disabled={!pasteBack.trim()}
           >

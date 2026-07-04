@@ -31,7 +31,7 @@ export function NoteActions({ text }: { text: string }) {
     <div className="mt-2 flex flex-wrap items-center gap-2">
       <span className="text-xs text-muted-foreground">Use it:</span>
       <ExtractTasksButton text={text} label="Turn into tasks" />
-      <Button variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={draftEmail} disabled={!text}>
+      <Button variant="outline" size="sm" className="h-8 px-2 text-xs" onClick={draftEmail} disabled={!text}>
         <Mail className="mr-1 h-3.5 w-3.5" /> Draft an email
       </Button>
     </div>

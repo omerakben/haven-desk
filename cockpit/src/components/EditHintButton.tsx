@@ -91,7 +91,7 @@ export function EditHintButton({ hintKey, label }: EditHintButtonProps) {
         type="button"
         variant="ghost"
         size="icon"
-        className="h-6 w-6 text-muted-foreground hover:text-foreground"
+        className="h-8 w-8 text-muted-foreground hover:text-foreground"
         aria-label={`Edit hint: ${label}`}
         onClick={() => {
           setText(current);

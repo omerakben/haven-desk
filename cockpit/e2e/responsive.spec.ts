@@ -61,4 +61,27 @@ test.describe("responsive sidebar", () => {
       await expectMainChildCentered(page);
     }
   });
+
+  test("mobile dashboard links keep touch targets", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+
+    const smallLinks = await page.getByRole("main").locator("a").evaluateAll((links) =>
+      links
+        .map((link) => {
+          const r = link.getBoundingClientRect();
+          const cs = window.getComputedStyle(link);
+          const visible = cs.visibility !== "hidden" && cs.display !== "none" && r.width > 0 && r.height > 0;
+          return {
+            name: (link.textContent ?? "").trim().replace(/\s+/g, " "),
+            width: Math.round(r.width),
+            height: Math.round(r.height),
+            visible,
+          };
+        })
+        .filter((link) => link.visible && (link.width < 32 || link.height < 32))
+    );
+
+    expect(smallLinks).toEqual([]);
+  });
 });

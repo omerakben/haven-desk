@@ -23,7 +23,7 @@ export function RefineRow({
           type="button"
           onClick={() => onRefine(r.instruction)}
           disabled={busy}
-          className="rounded-full border border-border px-2.5 py-1 text-xs transition-colors hover:border-primary/40 hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 disabled:opacity-60"
+          className="inline-flex min-h-8 items-center rounded-full border border-border px-2.5 py-1 text-xs transition-colors hover:border-primary/40 hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 disabled:opacity-60"
         >
           {r.label}
         </button>

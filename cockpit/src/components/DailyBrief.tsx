@@ -133,16 +133,34 @@ export async function DailyBrief() {
             </p>
             <p className="text-xs text-muted-foreground">
               Start something:{" "}
-              <Link href="/tools/tasks" className="underline underline-offset-2 hover:text-foreground">add a task</Link>,{" "}
-              <Link href="/tools/meeting-notes" className="underline underline-offset-2 hover:text-foreground">turn notes into tasks</Link>, or{" "}
-              <Link href="/tools/quick-actions" className="underline underline-offset-2 hover:text-foreground">try a quick action</Link>.
+              <Link
+                href="/tools/tasks"
+                className="inline-flex min-h-8 items-center rounded-md px-1 underline underline-offset-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+              >
+                add a task
+              </Link>
+              ,{" "}
+              <Link
+                href="/tools/meeting-notes"
+                className="inline-flex min-h-8 items-center rounded-md px-1 underline underline-offset-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+              >
+                turn notes into tasks
+              </Link>
+              , or{" "}
+              <Link
+                href="/tools/quick-actions"
+                className="inline-flex min-h-8 items-center rounded-md px-1 underline underline-offset-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+              >
+                try a quick action
+              </Link>
+              .
             </p>
           </div>
         ) : (
           <>
             {overdue.length > 0 && (
               <div>
-                <Link href="/tools/tasks" className="flex items-center gap-2 font-medium text-destructive hover:underline">
+                <Link href="/tools/tasks" className="flex min-h-8 items-center gap-2 rounded-md font-medium text-destructive hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60">
                   <AlertTriangle className="h-4 w-4" /> {overdue.length} overdue
                 </Link>
                 <TaskLines items={overdue} />
@@ -150,7 +168,7 @@ export async function DailyBrief() {
             )}
             {dueToday.length > 0 && (
               <div>
-                <Link href="/tools/tasks" className="flex items-center gap-2 font-medium hover:underline">
+                <Link href="/tools/tasks" className="flex min-h-8 items-center gap-2 rounded-md font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60">
                   <CalendarClock className="h-4 w-4" /> {dueToday.length} due today
                 </Link>
                 <TaskLines items={dueToday} />
@@ -158,7 +176,7 @@ export async function DailyBrief() {
             )}
             {doing.length > 0 && (
               <div>
-                <Link href="/tools/tasks" className="flex items-center gap-2 font-medium hover:underline">
+                <Link href="/tools/tasks" className="flex min-h-8 items-center gap-2 rounded-md font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60">
                   <Loader2 className="h-4 w-4" /> {doing.length} in progress
                 </Link>
                 <TaskLines items={doing} />
@@ -166,7 +184,7 @@ export async function DailyBrief() {
             )}
             {toDoCount > 0 && (
               <div>
-                <Link href="/tools/tasks" className="flex items-center gap-2 font-medium hover:underline">
+                <Link href="/tools/tasks" className="flex min-h-8 items-center gap-2 rounded-md font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60">
                   <ListTodo className="h-4 w-4" /> {toDoCount} to do
                 </Link>
                 <TaskLines items={toDo} />
@@ -174,7 +192,7 @@ export async function DailyBrief() {
             )}
             {pendingCount > 0 && (
               <div>
-                <Link href="/tools/memory" className="flex items-center gap-2 font-medium hover:underline">
+                <Link href="/tools/memory" className="flex min-h-8 items-center gap-2 rounded-md font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60">
                   <Brain className="h-4 w-4" /> {pendingCount} memory suggestion{pendingCount > 1 ? "s" : ""} to review
                 </Link>
                 <ul className="ml-6 mt-1 space-y-0.5">
