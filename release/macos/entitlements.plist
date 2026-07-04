@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- The one entitlement the setup applet needs: permission to send Apple
+     events (its "tell application Terminal to do script") under the hardened
+     runtime. Without it the send is denied with errAEEventNotPermitted
+     (-1743) and macOS never shows the automation permission prompt. -->
+<plist version="1.0">
+<dict>
+	<key>com.apple.security.automation.apple-events</key>
+	<true/>
+</dict>
+</plist>

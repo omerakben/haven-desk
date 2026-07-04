@@ -46,6 +46,9 @@ PRODUCTION-READINESS*
 dist/
 build/
 
+# macOS installer build output — signed/notarized artifacts, never commit
+release/macos/dist/
+
 # test artifacts
 playwright-report/
 test-results/
