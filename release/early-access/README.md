@@ -33,6 +33,12 @@ If macOS blocks the file because it was downloaded from the internet, right-clic
 chmod +x "release/early-access/Haven Desk Setup.command"
 ```
 
+### Signed installer (macOS)
+
+A signed, notarized `HavenDeskSetup.dmg` (built by `release/macos/build-dmg.sh`) is the smoother path once a release exists: it opens with a normal double-click, no right-click-to-open dance, because it is signed with a Developer ID certificate and notarized by Apple. Put `Haven Desk Setup.app` (from inside the dmg) in this same `release/early-access` folder next to `Haven Desk Setup.command`, then double-click it — it runs the identical setup steps in a visible Terminal window. The first launch shows a one-time "wants to control Terminal" permission prompt; that is expected.
+
+The dmg is not distributed yet (no release has been cut), so `Haven Desk Setup.command` above remains the way to run setup today. The `.command` file also stays as the contributor path going forward — it needs no certificate and no build step.
+
 ## Windows
 
 Double-click:
