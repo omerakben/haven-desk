@@ -163,7 +163,7 @@ function Test-PrivacyResolved([string]$Config) {
     Write-Bad "Next.js telemetry not disabled in the resolved cockpit config" "add NEXT_TELEMETRY_DISABLED=1 to the cockpit environment in docker-compose.yml"
   }
 
-  if ($owuiBlock -match '(?im)^\s*ANONYMIZED_TELEMETRY:\s*"?false"?\s*$' -and $owuiBlock -match '(?m)^\s*DO_NOT_TRACK:') {
+  if ($owuiBlock -match '(?im)^\s*ANONYMIZED_TELEMETRY:\s*"?false"?\s*$' -and $owuiBlock -match '(?im)^\s*DO_NOT_TRACK:\s*"?true"?\s*$') {
     Write-Ok "Open WebUI telemetry disabled (resolved compose config)"
   } else {
     Write-Bad "Open WebUI telemetry not fully disabled in the resolved config" "set ANONYMIZED_TELEMETRY=False and DO_NOT_TRACK on the open-webui service in docker-compose.yml"
@@ -171,12 +171,12 @@ function Test-PrivacyResolved([string]$Config) {
 
   $hostIps = @([regex]::Matches($Config, '(?m)^\s*host_ip:\s*(\S+)') | ForEach-Object { $_.Groups[1].Value })
   $badIps = @($hostIps | Where-Object { $_ -ne "127.0.0.1" })
-  if ($hostIps.Count -gt 0 -and $badIps.Count -eq 0) {
+  if ($hostIps.Count -lt 2) {
+    Write-Bad "Fewer than 2 published port bindings found in the resolved config ($($hostIps.Count))" 'a port mapping lost its ${HOST_BIND:-127.0.0.1} prefix in docker-compose.yml'
+  } elseif ($badIps.Count -eq 0) {
     Write-Ok "Both published ports bind to 127.0.0.1 only (resolved compose config)"
-  } elseif ($badIps.Count -gt 0) {
-    Write-Note "A published port binds beyond 127.0.0.1 ($($badIps -join ' '))" "expected if you opted in via HOST_BIND for LAN sharing - see README's Privacy posture section (enable WEBUI_AUTH first)"
   } else {
-    Write-Note "Could not read port host_ip bindings from the resolved config" "run 'docker compose config' and check the ports: sections manually"
+    Write-Note "A published port binds beyond 127.0.0.1 ($($badIps -join ' '))" "expected if you opted in via HOST_BIND for LAN sharing - see README's Privacy posture section (enable WEBUI_AUTH first)"
   }
 }
 

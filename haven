@@ -98,20 +98,21 @@ privacy_checks_resolved() { # $1 = docker compose config output
   fi
 
   if echo "$owui_block" | grep -qiE '^[[:space:]]*ANONYMIZED_TELEMETRY:[[:space:]]*"?false"?[[:space:]]*$' \
-    && echo "$owui_block" | grep -qE '^[[:space:]]*DO_NOT_TRACK:'; then
+    && echo "$owui_block" | grep -qiE '^[[:space:]]*DO_NOT_TRACK:[[:space:]]*"?true"?[[:space:]]*$'; then
     ok "Open WebUI telemetry disabled (resolved compose config)"
   else
     bad "Open WebUI telemetry not fully disabled in the resolved config" "set ANONYMIZED_TELEMETRY=False and DO_NOT_TRACK on the open-webui service in docker-compose.yml"
   fi
 
   host_ips=$(echo "$cfg" | grep -E '^[[:space:]]*host_ip:' | awk '{print $2}')
+  host_ip_count=$(echo "$host_ips" | grep -c . || true)
   bad_ips=$(echo "$host_ips" | grep -vx "127.0.0.1" || true)
-  if [ -n "$host_ips" ] && [ -z "$bad_ips" ]; then
+  if [ "$host_ip_count" -lt 2 ]; then
+    bad "Fewer than 2 published port bindings found in the resolved config ($host_ip_count)" "a port mapping lost its \${HOST_BIND:-127.0.0.1} prefix in docker-compose.yml"
+  elif [ -z "$bad_ips" ]; then
     ok "Both published ports bind to 127.0.0.1 only (resolved compose config)"
-  elif [ -n "$bad_ips" ]; then
-    note "A published port binds beyond 127.0.0.1 ($(echo "$bad_ips" | tr '\n' ' ' | sed 's/[[:space:]]*$//'))" "expected if you opted in via HOST_BIND for LAN sharing — see README's Privacy posture section (enable WEBUI_AUTH first)"
   else
-    note "Could not read port host_ip bindings from the resolved config" "run 'docker compose config' and check the ports: sections manually"
+    note "A published port binds beyond 127.0.0.1 ($(echo "$bad_ips" | tr '\n' ' ' | sed 's/[[:space:]]*$//'))" "expected if you opted in via HOST_BIND for LAN sharing — see README's Privacy posture section (enable WEBUI_AUTH first)"
   fi
 }
 
