@@ -24,14 +24,14 @@ function clean(value: string): string {
   return value.trim();
 }
 
-function escapeXmlText(value: string): string {
-  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
-
 function xmlBlock(tag: string, content: string): string | null {
   const value = clean(content);
   if (!value) return null;
-  return `<${tag}>\n${escapeXmlText(value)}\n</${tag}>`;
+  // Content goes in VERBATIM. The tags are prompt delimiters, not real XML --
+  // entity-escaping corrupted what the target model actually reads
+  // (`a && b` became `a &amp;&amp; b`), which is worse than a stray closing
+  // tag inside prose that frontier models handle fine.
+  return `<${tag}>\n${value}\n</${tag}>`;
 }
 
 function section(title: string, content: string): string | null {

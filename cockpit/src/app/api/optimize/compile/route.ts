@@ -71,7 +71,7 @@ export async function POST(req: Request) {
 
   let envelope: Awaited<ReturnType<typeof extractEnvelope>>;
   try {
-    envelope = await extractEnvelope(prompt);
+    envelope = await extractEnvelope(prompt, { signal: req.signal });
   } catch {
     return Response.json({ error: "Couldn't process that prompt. Try again." }, { status: 502 });
   }

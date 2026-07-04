@@ -19,10 +19,10 @@ function target(id: string) {
 }
 
 describe("compileTargetPrompt", () => {
-  it("renders Anthropic XML sections and escapes user content inside containers", () => {
+  it("renders Anthropic XML sections and passes user content through verbatim", () => {
     const model = target("claude-fable-5");
     const compiled = compileTargetPrompt(
-      { ...envelope, context: "Use <policy> and avoid </context> injection." },
+      { ...envelope, context: "Check a && b, x < y, and generics like Array<string>." },
       model,
       { effortId: getDefaultEffortId(model) }
     );
@@ -31,7 +31,29 @@ describe("compileTargetPrompt", () => {
     expect(compiled).toContain("</goal>");
     expect(compiled).toContain("<task>");
     expect(compiled).toContain("</task>");
-    expect(compiled).toContain("Use &lt;policy&gt; and avoid &lt;/context&gt; injection.");
+    // The tags are delimiters, not real XML — entity-escaping would corrupt
+    // code and prose the target model is meant to read as written.
+    expect(compiled).toContain("Check a && b, x < y, and generics like Array<string>.");
+    expect(compiled).not.toContain("&amp;");
+    expect(compiled).not.toContain("&lt;");
+  });
+
+  it("renders the agentic preset's special command for models that declare it and skips it elsewhere", () => {
+    const fable = target("claude-fable-5");
+    const withCommand = compileTargetPrompt(envelope, fable, {
+      effortId: getDefaultEffortId(fable),
+      presetId: "agentic",
+    });
+    expect(withCommand).toContain("Ground progress:");
+    expect(withCommand).toContain("audit each claim against observable evidence");
+
+    const gpt = target("gpt-5-5");
+    const withoutCommand = compileTargetPrompt(envelope, gpt, {
+      effortId: "medium",
+      presetId: "agentic",
+    });
+    expect(withoutCommand).toContain("Preset: Agentic");
+    expect(withoutCommand).not.toContain("Ground progress:");
   });
 
   it("omits empty sections instead of rendering blank tags", () => {

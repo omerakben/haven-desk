@@ -92,7 +92,9 @@ describe("POST /api/optimize/compile", () => {
     const data = await res.json();
 
     expect(res.status).toBe(200);
-    expect(extractEnvelope).toHaveBeenCalledWith("rough");
+    // The request's abort signal must reach the upstream Gemma call so a
+    // client Stop/disconnect cancels the extraction instead of orphaning it.
+    expect(extractEnvelope).toHaveBeenCalledWith("rough", { signal: expect.any(AbortSignal) });
     expect(data.compiled).toContain("## Instructions");
     expect(data.compiled).toContain("Preset: Coding");
     expect(data.target).toMatchObject({ id: "gpt-5-5", label: "GPT-5.5", effortLabel: "Medium" });

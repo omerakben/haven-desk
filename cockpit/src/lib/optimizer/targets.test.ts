@@ -30,7 +30,28 @@ describe("optimizer target registry", () => {
       for (const key of Object.keys(model.toggleDefaults)) {
         expect(isToggleId(key), `${model.id} has invalid toggle ${key}`).toBe(true);
       }
-      expect(model.effortModes.some((mode) => mode.id === getDefaultEffortId(model))).toBe(true);
+      // Not getDefaultEffortId(model) -- that helper falls back on a dangling
+      // declared default, which made the old assertion a tautology.
+      if (model.defaultEffortId) {
+        expect(
+          model.effortModes.some((mode) => mode.id === model.defaultEffortId),
+          `${model.id} declares defaultEffortId '${model.defaultEffortId}' missing from its effortModes`
+        ).toBe(true);
+      }
+    }
+  });
+
+  it("resolves every preset specialCommandId on every model that declares special commands", () => {
+    for (const preset of TARGET_PRESETS) {
+      for (const commandId of preset.specialCommandIds ?? []) {
+        for (const model of TARGET_MODELS) {
+          if (!model.specialCommands?.length) continue;
+          expect(
+            model.specialCommands.some((command) => command.id === commandId),
+            `${model.id} declares specialCommands but preset '${preset.id}' command '${commandId}' does not resolve`
+          ).toBe(true);
+        }
+      }
     }
   });
 

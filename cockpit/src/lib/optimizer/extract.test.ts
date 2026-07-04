@@ -58,6 +58,15 @@ describe("normalizeEnvelope", () => {
     expect(envelope.limitations).toHaveLength(2_000);
   });
 
+  it("does not truncate a long raw prompt when falling back to it as the request", () => {
+    const raw = "x".repeat(30_000);
+    const envelope = normalizeEnvelope({ request: "" }, raw);
+
+    // The fallback is the user's own text — it must survive far beyond the
+    // 4k model-field cap (the route accepts prompts up to 80k).
+    expect(envelope.request).toHaveLength(30_000);
+  });
+
   it("keeps the schema locked to the envelope keys", () => {
     expect(PROMPT_ENVELOPE_SCHEMA.additionalProperties).toBe(false);
     expect(PROMPT_ENVELOPE_SCHEMA.required).toEqual([

@@ -22,6 +22,9 @@ export const PROMPT_ENVELOPE_SCHEMA = {
   required: ["goal", "request", "context", "expectedFormat", "limitations"],
 } as const;
 
+// Mirrors MAX_PROMPT in api/optimize/compile/route.ts.
+const RAW_REQUEST_FALLBACK_CAP = 80_000;
+
 const FIELD_CAPS: Record<keyof PromptEnvelope, number> = {
   goal: 2_000,
   request: 4_000,
@@ -61,11 +64,17 @@ export function normalizeEnvelope(value: unknown, rawPrompt: string): PromptEnve
     expectedFormat: cap(asString(record.expectedFormat), FIELD_CAPS.expectedFormat),
     limitations: cap(asString(record.limitations), FIELD_CAPS.limitations),
   };
-  if (!envelope.request) envelope.request = cap(raw, FIELD_CAPS.request);
+  // The fallback is the user's OWN text (extraction came back empty), so cap
+  // it at the route's prompt limit, not the model-field cap -- a 4k cap here
+  // silently dropped most of a long prompt from the compiled hand-off.
+  if (!envelope.request) envelope.request = cap(raw, RAW_REQUEST_FALLBACK_CAP);
   return envelope;
 }
 
-export async function extractEnvelope(rawPrompt: string): Promise<PromptEnvelope> {
+export async function extractEnvelope(
+  rawPrompt: string,
+  opts: { signal?: AbortSignal } = {}
+): Promise<PromptEnvelope> {
   const cfg = await getEffectiveConfig();
   const extracted = await chatJson<unknown>(
     [
@@ -74,7 +83,8 @@ export async function extractEnvelope(rawPrompt: string): Promise<PromptEnvelope
     ],
     PROMPT_ENVELOPE_SCHEMA,
     // Envelope extraction is a deterministic schema gate, not a creative rewrite.
-    { baseUrl: cfg.baseUrl, model: cfg.model, temperature: 0 }
+    // The signal lets a client Stop/disconnect cancel the upstream Gemma call.
+    { baseUrl: cfg.baseUrl, model: cfg.model, temperature: 0, signal: opts.signal }
   );
 
   return normalizeEnvelope(extracted, rawPrompt);
