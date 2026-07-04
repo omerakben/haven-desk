@@ -287,6 +287,7 @@ export function SettingsForm({
           <input
             id="smartGuideEnabled"
             type="checkbox"
+            aria-label="Enable Smart Guide"
             className="h-4 w-4"
             checked={smartGuideEnabled}
             onChange={(e) => setSmartGuideEnabled(e.target.checked)}

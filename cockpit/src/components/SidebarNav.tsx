@@ -89,13 +89,13 @@ export function SidebarNav() {
           aria-label={fav ? `Unfavorite ${t.label}` : `Favorite ${t.label}`}
           title={fav ? "Unfavorite" : "Favorite"}
           className={
-            "mr-1 shrink-0 rounded p-1 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 " +
+            "mr-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 " +
             (fav
               ? "text-yellow-500"
               : "text-muted-foreground opacity-0 hover:text-foreground group-hover:opacity-100 focus-visible:opacity-100")
           }
         >
-          <Star className={"h-3.5 w-3.5 " + (fav ? "fill-current" : "")} />
+          <Star className={"h-4 w-4 " + (fav ? "fill-current" : "")} />
         </button>
       </div>
     );
@@ -123,14 +123,14 @@ export function SidebarNav() {
           onClick={cycleSort}
           title={`${sortTitle} — click to change`}
           aria-label={sortTitle}
-          className="rounded p-0.5 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
         >
           {sort === "az" ? (
-            <ArrowDownAZ className="h-3.5 w-3.5" />
+            <ArrowDownAZ className="h-4 w-4" />
           ) : sort === "za" ? (
-            <ArrowUpZA className="h-3.5 w-3.5" />
+            <ArrowUpZA className="h-4 w-4" />
           ) : (
-            <ListFilter className="h-3.5 w-3.5" />
+            <ListFilter className="h-4 w-4" />
           )}
         </button>
       </div>

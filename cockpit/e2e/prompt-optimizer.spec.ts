@@ -72,7 +72,8 @@ test.describe("prompt optimizer (mocked engine)", () => {
     await expect(page.getByText(/ollama isn't running/i)).toBeVisible();
   });
 
-  test("streams a mocked optimized prompt into the output", async ({ page }) => {
+  test("streams a mocked optimized prompt into the output", async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.route("**/api/optimize", (route) =>
       route.fulfill({
         status: 200,
@@ -85,6 +86,50 @@ test.describe("prompt optimizer (mocked engine)", () => {
     await page.getByRole("button", { name: /^optimize$/i }).click();
     await expect(page.getByText(/optimized prompt/i)).toBeVisible();
     await expect(page.getByText(/improved: do x/i)).toBeVisible();
+    await page.getByRole("button", { name: /^copy$/i }).click();
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(
+      "Improved: do X with constraints Y and a clear output format Z."
+    );
+  });
+
+
+  test("shows selected raw text when clipboard copy is denied", async ({ page }) => {
+    const optimized = "Improved: fallback copy text with constraints and output format.";
+    await page.route("**/api/optimize", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "text/plain; charset=utf-8",
+        body: optimized,
+      })
+    );
+
+    await page.goto("/tools/prompt-optimizer");
+    await page.getByPlaceholder(/paste a rough prompt/i).fill("do x");
+    await page.getByRole("button", { name: /^optimize$/i }).click();
+    await expect(page.getByText(/fallback copy text/i)).toBeVisible();
+
+    await page.evaluate(() => {
+      document.execCommand = () => false;
+      Object.defineProperty(window.navigator, "clipboard", {
+        configurable: true,
+        value: {
+          writeText: () => Promise.reject(new Error("clipboard denied")),
+        },
+      });
+    });
+
+    await page.getByRole("button", { name: /^copy$/i }).click();
+    await expect(page.getByText("Manual copy")).toBeVisible();
+    const rawText = page.getByRole("textbox", { name: /optimized prompt raw text/i });
+    await expect(rawText).toHaveValue(optimized);
+    await expect
+      .poll(() =>
+        rawText.evaluate((el) => {
+          const textarea = el as HTMLTextAreaElement;
+          return textarea.value.slice(textarea.selectionStart, textarea.selectionEnd);
+        })
+      )
+      .toBe(optimized);
   });
 
   test("saves the visible result AFTER the run (no pre-commit save)", async ({ page }) => {
@@ -152,6 +197,7 @@ test.describe("prompt optimizer (mocked engine)", () => {
 
     await expect(page.getByRole("button", { name: /bottom task/i })).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByRole("button", { name: /xml sections/i })).toHaveAttribute("aria-pressed", "false");
+    await expect(page.getByRole("button", { name: /writing suggested/i })).toBeVisible();
 
     await page.getByRole("button", { name: /compile target prompt/i }).click();
     await expect(page.getByText(/compiled prompt/i)).toBeVisible();
