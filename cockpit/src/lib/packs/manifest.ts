@@ -241,6 +241,16 @@ export function validatePackManifest(input: unknown): PackValidationResult {
     }
   });
 
+  // Pack depth (outcome gate): a pack that only ships templates delivers a real
+  // outcome (a saved task or note) only if the user goes on to run one. Advisory
+  // only — it never blocks install (ok stays true).
+  if (templates.length > 0 && taskSeeds.length === 0 && memoryFacts.length === 0) {
+    warn(
+      "taskSeeds",
+      "Templates only — nothing saves a task or fact on install; the first-run outcome depends entirely on the user running a template.",
+    );
+  }
+
   // Knowledge sources (each needs a path or an owuiUrl).
   asArray(m.knowledgeSources).forEach((raw, i) => {
     const k = isObject(raw) ? raw : {};

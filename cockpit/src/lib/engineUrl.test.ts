@@ -15,6 +15,9 @@ describe("isLocalEngineUrl", () => {
     expect(isLocalEngineUrl("http://evil.example.com/v1")).toBe(false);
     expect(isLocalEngineUrl("http://169.254.169.254/v1")).toBe(false);
   });
+  it("rejects 0.0.0.0 (POSIX 'this host' but an invalid destination on Windows, no shipped default uses it)", () => {
+    expect(isLocalEngineUrl("http://0.0.0.0:11434/v1")).toBe(false);
+  });
   it("rejects suffix/substring tricks (exact host match only)", () => {
     expect(isLocalEngineUrl("http://localhost.evil.com/v1")).toBe(false);
     expect(isLocalEngineUrl("http://127.0.0.1.evil.com/v1")).toBe(false);

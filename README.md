@@ -191,6 +191,44 @@ Also there for you (same on Windows with `.\haven`):
 - **Data:** cockpit data (prompts, tasks, ideas, drafts, memory, and projects) in a SQLite volume;
   Open WebUI keeps its own data volume.
 
+## Privacy posture
+
+The "runs entirely on your machine" claim is backed by a few concrete, checkable
+things, not just a promise:
+
+- **No telemetry.** Next.js's own CLI telemetry is disabled in the cockpit
+  image (`NEXT_TELEMETRY_DISABLED=1`, both build and run stage) and Open
+  WebUI's phone-home analytics are disabled in `docker-compose.yml`
+  (`ANONYMIZED_TELEMETRY`, `DO_NOT_TRACK`, `SCARF_NO_ANALYTICS`).
+- **A model-engine allowlist.** The cockpit only ever talks to Ollama at a
+  host on an allowlist — loopback (`localhost` / `127.0.0.1` / `::1`) or the
+  Docker host bridge (`host.docker.internal`) — enforced by
+  `isLocalEngineUrl` (`cockpit/src/lib/engineUrl.ts`) wherever a base URL is
+  configurable (Settings, Open WebUI sync).
+- **Ports bound to this machine by default.** Both compose ports
+  (`COCKPIT_PORT`, `OWUI_PORT`) bind to `127.0.0.1`, not all interfaces — so
+  nothing on your network can reach the cockpit or Open WebUI unless you ask
+  for it.
+- **`HOST_BIND=0.0.0.0` is the explicit LAN opt-in — but it's not the whole
+  recipe.** `HOST_BIND` only moves which interfaces the ports are published
+  on; the cockpit's Open WebUI links (sidebar, project RAG deep-links) are
+  baked in at `NEXT_PUBLIC_OWUI_URL`, which defaults to
+  `http://localhost:4142` — still `localhost`, so it silently breaks for
+  anyone else on the LAN unless you also override it. The compact recipe:
+
+  ```sh
+  # 1) enable auth on Open WebUI FIRST (docker-compose.yml: WEBUI_AUTH=True) —
+  #    the default WEBUI_AUTH=False is fine for single-user localhost only.
+  # 2) bind on all interfaces + point the baked-in OWUI link at your LAN IP:
+  HOST_BIND=0.0.0.0 NEXT_PUBLIC_OWUI_URL=http://<your-machine-LAN-ip>:4142 ./haven up
+  ```
+
+  Once bound this way, anyone on the LAN who can reach the cockpit can also
+  reach the quick-capture endpoint (still token-authed, but the token is
+  only as secret as your network). Automatically deriving the Open WebUI URL
+  from the incoming request's host, instead of a fixed env var, is a noted
+  future enhancement — not implemented today.
+
 ## Roadmap (next phases)
 
 - **Phase 2 (done):** prompt library + variable templates · email writer · brainstorming. (Open WebUI prompt sync still to come.)
@@ -240,7 +278,12 @@ Needs Node **22+**. First time only, create `cockpit/.env`:
 ```
 DATABASE_URL="file:./dev.db"
 OLLAMA_BASE_URL="http://localhost:11434/v1"
+NEXT_TELEMETRY_DISABLED=1
 ```
+
+`NEXT_TELEMETRY_DISABLED=1` turns off the Next.js CLI's own anonymized usage
+ping for `npm run dev` (Next's telemetry is env-gated, not `next.config.mjs`-gated)
+— the Docker image already sets it, so this only matters for local dev.
 
 ```bash
 cd cockpit
