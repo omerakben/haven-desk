@@ -14,10 +14,12 @@ export function AiOutput({
   output,
   status,
   label = "Output",
+  exportLabel = "Export",
 }: {
   output: string;
   status: AiToolStatus;
   label?: string;
+  exportLabel?: string;
 }) {
   if (!output && status !== "streaming") return null;
   const streaming = status === "streaming";
@@ -50,7 +52,7 @@ export function AiOutput({
             onClick={() => downloadText(`${label.toLowerCase().replace(/\s+/g, "-")}.md`, output, "text/markdown")}
             title="Download as Markdown"
           >
-            <Download className="mr-1 h-4 w-4" /> Export
+            <Download className="mr-1 h-4 w-4" /> {exportLabel}
           </Button>
         </div>
       </CardHeader>

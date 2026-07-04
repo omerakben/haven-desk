@@ -114,4 +114,95 @@ test.describe("prompt optimizer (mocked engine)", () => {
       optimized: "Improved: a sharp reviewed prompt.",
     });
   });
+
+  test("compiles a prompt for a selected target model", async ({ page }) => {
+    let compileBody: unknown = null;
+    await page.route("**/api/optimize/compile", (route) => {
+      compileBody = route.request().postDataJSON();
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          compiled: "## Instructions\nUse Gemini bottom-task structure.\n\nMain task:\nDraft the reply.",
+          envelope: {
+            goal: "Help support",
+            request: "Draft the reply.",
+            context: "",
+            expectedFormat: "",
+            limitations: "",
+          },
+          target: {
+            id: "gemini-3-5-flash",
+            label: "Gemini 3.5 Flash",
+            provider: "google",
+            effortLabel: "High",
+            presetLabel: null,
+          },
+          chars: 76,
+        }),
+      });
+    });
+
+    await page.goto("/tools/prompt-optimizer");
+    await page.getByPlaceholder(/paste a rough prompt/i).fill("reply to refund customer");
+    await page.getByRole("button", { name: /optimize for a specific model/i }).click();
+    await page.getByRole("button", { name: "Google", exact: true }).click();
+    await page.getByRole("combobox", { name: "Target model" }).click();
+    await page.getByRole("option", { name: "Gemini 3.5 Flash" }).click();
+
+    await expect(page.getByRole("button", { name: /bottom task/i })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("button", { name: /xml sections/i })).toHaveAttribute("aria-pressed", "false");
+
+    await page.getByRole("button", { name: /compile target prompt/i }).click();
+    await expect(page.getByText(/compiled prompt/i)).toBeVisible();
+    await expect(page.getByText(/use gemini bottom-task structure/i)).toBeVisible();
+    expect(compileBody).toMatchObject({
+      prompt: "reply to refund customer",
+      targetId: "gemini-3-5-flash",
+      effortId: "high",
+      toggles: expect.objectContaining({ bottomConstraints: true }),
+    });
+  });
+
+  test("saves the compiled target output verbatim", async ({ page }) => {
+    await page.route("**/api/optimize/compile", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          compiled: "# Role\nTargeted prompt",
+          envelope: { goal: "", request: "Targeted prompt", context: "", expectedFormat: "", limitations: "" },
+          target: {
+            id: "gpt-5-5",
+            label: "GPT-5.5",
+            provider: "openai",
+            effortLabel: "Medium",
+            presetLabel: null,
+          },
+          chars: 22,
+        }),
+      })
+    );
+    let savedBody: unknown = null;
+    await page.route("**/api/prompts", (route) => {
+      savedBody = route.request().postDataJSON();
+      return route.fulfill({ contentType: "application/json", body: JSON.stringify({ prompt: { id: "p2" } }) });
+    });
+
+    await page.goto("/tools/prompt-optimizer");
+    await page.getByPlaceholder(/paste a rough prompt/i).fill("rough target prompt");
+    await page.getByRole("button", { name: /optimize for a specific model/i }).click();
+    await page.getByRole("button", { name: "OpenAI", exact: true }).click();
+    await page.getByRole("combobox", { name: "Target model" }).click();
+    await page.getByRole("option", { name: "GPT-5.5" }).click();
+    await page.getByRole("button", { name: /compile target prompt/i }).click();
+    await expect(page.getByText(/targeted prompt/i)).toBeVisible();
+    await page.getByRole("button", { name: /save to library/i }).click();
+
+    expect(savedBody).toMatchObject({
+      original: "rough target prompt",
+      optimized: "# Role\nTargeted prompt",
+      source: "target-aware-optimizer",
+    });
+  });
 });

@@ -1,0 +1,107 @@
+import { describe, expect, it } from "vitest";
+
+import { compileTargetPrompt } from "@/lib/optimizer/compile";
+import type { PromptEnvelope } from "@/lib/optimizer/extract";
+import { getDefaultEffortId, getTargetModel } from "@/lib/optimizer/targets";
+
+const envelope: PromptEnvelope = {
+  goal: "Help a shop owner answer customer emails faster.",
+  request: "Draft a concise reply to a customer asking for refund options.",
+  context: "The customer bought the item last week and has the receipt.",
+  expectedFormat: "Return subject line, greeting, body, and signoff.",
+  limitations: "Do not promise a refund until policy is checked.",
+};
+
+function target(id: string) {
+  const model = getTargetModel(id);
+  if (!model) throw new Error(`missing target ${id}`);
+  return model;
+}
+
+describe("compileTargetPrompt", () => {
+  it("renders Anthropic XML sections and escapes user content inside containers", () => {
+    const model = target("claude-fable-5");
+    const compiled = compileTargetPrompt(
+      { ...envelope, context: "Use <policy> and avoid </context> injection." },
+      model,
+      { effortId: getDefaultEffortId(model) }
+    );
+
+    expect(compiled).toContain("<goal>");
+    expect(compiled).toContain("</goal>");
+    expect(compiled).toContain("<task>");
+    expect(compiled).toContain("</task>");
+    expect(compiled).toContain("Use &lt;policy&gt; and avoid &lt;/context&gt; injection.");
+  });
+
+  it("omits empty sections instead of rendering blank tags", () => {
+    const model = target("claude-sonnet-5");
+    const compiled = compileTargetPrompt(
+      { goal: "", request: "Summarize this note.", context: "", expectedFormat: "", limitations: "" },
+      model,
+      { effortId: getDefaultEffortId(model) }
+    );
+
+    expect(compiled).toContain("<task>");
+    expect(compiled).not.toContain("<goal>");
+    expect(compiled).not.toContain("<context>");
+    expect(compiled).not.toContain("<output_format>");
+    expect(compiled).not.toContain("<constraints>");
+  });
+
+  it("keeps Gemini's main task and negative constraints at the absolute end", () => {
+    const model = target("gemini-3-5-flash");
+    const compiled = compileTargetPrompt(envelope, model, { effortId: "high" });
+    const mainTask = compiled.indexOf("Main task:");
+    const constraints = compiled.indexOf("Negative constraints:");
+
+    expect(mainTask).toBeGreaterThan(0);
+    expect(constraints).toBeGreaterThan(mainTask);
+    expect(compiled.endsWith("Do not promise a refund until policy is checked.")).toBe(true);
+  });
+
+  it("can disable Gemini bottom constraints when the toggle is off", () => {
+    const model = target("gemini-2-5-pro");
+    const compiled = compileTargetPrompt(envelope, model, {
+      effortId: "medium",
+      toggles: { bottomConstraints: false },
+    });
+
+    expect(compiled.trim().endsWith(envelope.request)).toBe(true);
+    expect(compiled.indexOf("Negative constraints:")).toBeLessThan(compiled.indexOf("Main task:"));
+  });
+
+  it("renders OpenAI prompts with a Markdown hierarchy and reasoning effort", () => {
+    const model = target("gpt-5-5");
+    const compiled = compileTargetPrompt(envelope, model, { effortId: "medium" });
+
+    expect(compiled).toContain("# Role");
+    expect(compiled).toContain("## Instructions");
+    expect(compiled).toContain("Use medium reasoning effort");
+    expect(compiled).toContain("## Output format");
+  });
+
+  it("applies preset guidance and toggle effects", () => {
+    const model = target("gpt-5-4");
+    const compiled = compileTargetPrompt(envelope, model, {
+      effortId: "high",
+      presetId: "coding",
+      toggles: { cot: true },
+    });
+
+    expect(compiled).toContain("Preset: Coding");
+    expect(compiled).toContain("software engineering task");
+    expect(compiled).toContain("Reason through the task internally");
+  });
+
+  it("rejects unknown effort and toggle ids", () => {
+    const model = target("gpt-5-5");
+    expect(() => compileTargetPrompt(envelope, model, { effortId: "turbo" })).toThrow(/Unknown effort/);
+    expect(() =>
+      compileTargetPrompt(envelope, model, {
+        effortId: "medium",
+        toggles: { madeUp: true } as never,
+      })
+    ).toThrow(/Unknown toggle/);
+  });
+});
