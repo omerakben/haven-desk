@@ -1,0 +1,435 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Check, ChevronDown, SlidersHorizontal, Square, X } from "lucide-react";
+import { toast } from "sonner";
+
+import { useAiTool, type AiToolStatus } from "@/hooks/useAiTool";
+import {
+  getDefaultEffortId,
+  getModelsForProvider,
+  getTargetModel,
+  PROVIDER_LABELS,
+  PROVIDERS,
+  TARGET_PRESETS,
+  TOGGLE_OPTIONS,
+  type TargetProvider,
+  type ToggleId,
+} from "@/lib/optimizer/targets";
+import { AiOutput } from "@/components/tools/AiOutput";
+import { ErrorAlert } from "@/components/ErrorAlert";
+import { RefineRow } from "@/components/tools/RefineRow";
+import { VoiceTextarea } from "@/components/tools/VoiceTextarea";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+type CompileResponse = {
+  compiled: string;
+  envelope: {
+    goal: string;
+    request: string;
+    context: string;
+    expectedFormat: string;
+    limitations: string;
+  };
+  target: {
+    id: string;
+    label: string;
+    provider: TargetProvider;
+    effortLabel: string;
+    presetLabel: string | null;
+  };
+  chars: number;
+};
+
+const NO_MODEL = "none";
+const NO_EFFORT = "__unset_effort__";
+
+async function savePrompt(original: string, optimized: string, source = "optimizer") {
+  const res = await fetch("/api/prompts", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ original, optimized, source }),
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error || "Couldn't save the prompt.");
+  }
+}
+
+function formatChars(chars: number) {
+  return new Intl.NumberFormat("en-US").format(chars);
+}
+
+function toggleClass(active: boolean) {
+  return active
+    ? "border-primary bg-primary/10 text-primary"
+    : "border-border bg-background text-muted-foreground hover:border-primary/40 hover:bg-accent/60";
+}
+
+export function PromptOptimizer() {
+  const [input, setInput] = useState("");
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [provider, setProvider] = useState<TargetProvider>("anthropic");
+  const [modelId, setModelId] = useState("");
+  const [effortId, setEffortId] = useState("");
+  const [toggles, setToggles] = useState<Partial<Record<ToggleId, boolean>>>({});
+  const [presetId, setPresetId] = useState<string | null>(null);
+  const [compiled, setCompiled] = useState("");
+  const [compiledMeta, setCompiledMeta] = useState<CompileResponse["target"] | null>(null);
+  const [compiledChars, setCompiledChars] = useState(0);
+  const [compileStatus, setCompileStatus] = useState<AiToolStatus>("idle");
+  const [compileError, setCompileError] = useState<string | null>(null);
+  const [compileElapsedMs, setCompileElapsedMs] = useState(0);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const lastRunInput = useRef("");
+  const compileAbort = useRef<AbortController | null>(null);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const models = useMemo(() => getModelsForProvider(provider), [provider]);
+  const target = modelId ? getTargetModel(modelId) : undefined;
+  const targetActive = Boolean(target);
+
+  const {
+    output,
+    status,
+    error,
+    isRunning,
+    elapsedMs,
+    run,
+    refine,
+    stop,
+  } = useAiTool({
+    endpoint: "/api/optimize",
+    buildBody: (prompt) => ({ prompt }),
+  });
+
+  useEffect(() => {
+    return () => {
+      compileAbort.current?.abort();
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
+  }, []);
+
+  function seedTarget(nextModelId: string) {
+    if (!nextModelId) {
+      setModelId("");
+      setEffortId("");
+      setToggles({});
+      setPresetId(null);
+      setCompiled("");
+      setCompiledMeta(null);
+      setCompileStatus("idle");
+      setCompileError(null);
+      setSaved(false);
+      return;
+    }
+    const next = getTargetModel(nextModelId);
+    if (!next) return;
+    setModelId(next.id);
+    setProvider(next.provider);
+    setEffortId(getDefaultEffortId(next));
+    setToggles(next.toggleDefaults);
+    setPresetId(null);
+    setCompiled("");
+    setCompiledMeta(null);
+    setCompileStatus("idle");
+    setCompileError(null);
+    setSaved(false);
+  }
+
+  function chooseProvider(nextProvider: TargetProvider) {
+    setProvider(nextProvider);
+    if (target?.provider !== nextProvider) seedTarget("");
+  }
+
+  function applyPreset(nextPresetId: string) {
+    const preset = TARGET_PRESETS.find((p) => p.id === nextPresetId);
+    if (!preset) return;
+    setPresetId((current) => (current === nextPresetId ? null : nextPresetId));
+    if (target) setToggles({ ...target.toggleDefaults, ...preset.toggles });
+    setSaved(false);
+  }
+
+  async function runDefault() {
+    setSaved(false);
+    lastRunInput.current = input;
+    await run(input);
+  }
+
+  async function runTargetCompile() {
+    if (!target) return;
+    setSaved(false);
+    setCompiled("");
+    setCompiledMeta(null);
+    setCompileError(null);
+    setCompileStatus("streaming");
+    setCompileElapsedMs(0);
+    lastRunInput.current = input;
+
+    const startedAt = Date.now();
+    if (timerRef.current) clearInterval(timerRef.current);
+    timerRef.current = setInterval(() => setCompileElapsedMs(Date.now() - startedAt), 250);
+    const ctrl = new AbortController();
+    compileAbort.current = ctrl;
+
+    try {
+      const res = await fetch("/api/optimize/compile", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt: input, targetId: target.id, effortId, toggles, presetId }),
+        signal: ctrl.signal,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+      const payload = data as CompileResponse;
+      setCompiled(payload.compiled);
+      setCompiledMeta(payload.target);
+      setCompiledChars(payload.chars);
+      setCompileStatus("done");
+    } catch (e) {
+      if (e instanceof DOMException && e.name === "AbortError") {
+        setCompileStatus("idle");
+        return;
+      }
+      setCompileError(e instanceof Error ? e.message : "Something went wrong");
+      setCompileStatus("error");
+    } finally {
+      compileAbort.current = null;
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+    }
+  }
+
+  async function handleRun() {
+    if (targetActive) await runTargetCompile();
+    else await runDefault();
+  }
+
+  async function handleSave() {
+    const visibleOutput = targetActive ? compiled : output;
+    if (!visibleOutput) return;
+    setSaving(true);
+    try {
+      await savePrompt(lastRunInput.current, visibleOutput, targetActive ? "target-aware-optimizer" : "optimizer");
+      setSaved(true);
+      toast.success("Saved to library");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Couldn't save");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const activeOutput = targetActive ? compiled : output;
+  const activeStatus = targetActive ? compileStatus : status;
+  const activeError = targetActive ? compileError : error;
+  const running = targetActive ? compileStatus === "streaming" : isRunning;
+  const secs = Math.round((targetActive ? compileElapsedMs : elapsedMs) / 1000);
+  const outputLabel = targetActive
+    ? `Compiled prompt${compiledChars ? ` (${formatChars(compiledChars)} chars)` : ""}`
+    : "Optimized prompt";
+
+  return (
+    <div className="mx-auto w-full max-w-3xl">
+      <h1 className="text-3xl font-semibold tracking-tight">Prompt Optimizer</h1>
+      <p className="mt-1.5 text-[15px] text-muted-foreground">
+        Rewrite a rough prompt into a sharp one using local Gemma.
+      </p>
+
+      <VoiceTextarea
+        className="mt-6"
+        rows={6}
+        value={input}
+        placeholder="Paste a rough prompt here..."
+        onValueChange={setInput}
+        onKeyDown={(e) => {
+          if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && input.trim() && !running) {
+            e.preventDefault();
+            handleRun();
+          }
+        }}
+        disabled={running}
+      />
+
+      <div className="mt-3 rounded-lg border border-border bg-card/40">
+        <button
+          type="button"
+          className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm"
+          aria-expanded={advancedOpen}
+          onClick={() => setAdvancedOpen((open) => !open)}
+        >
+          <span className="flex min-w-0 items-center gap-2">
+            <SlidersHorizontal className="h-4 w-4 shrink-0 text-muted-foreground" />
+            <span className="truncate">Optimize for a specific model</span>
+            {target && <Badge variant="secondary">{target.label}</Badge>}
+          </span>
+          <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${advancedOpen ? "rotate-180" : ""}`} />
+        </button>
+
+        {advancedOpen && (
+          <div className="border-t border-border px-3 py-3">
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Provider">
+              {PROVIDERS.map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  aria-pressed={provider === p}
+                  onClick={() => chooseProvider(p)}
+                  className={`rounded-md border px-3 py-1.5 text-sm transition-colors ${toggleClass(provider === p)}`}
+                >
+                  {PROVIDER_LABELS[p]}
+                </button>
+              ))}
+            </div>
+
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="text-xs font-medium text-muted-foreground">Model</label>
+                <Select value={modelId || NO_MODEL} onValueChange={(value) => seedTarget(value === NO_MODEL ? "" : value)}>
+                  <SelectTrigger className="mt-1" aria-label="Target model">
+                    <SelectValue placeholder="Choose a model" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={NO_MODEL}>No specific target</SelectItem>
+                    {models.map((model) => (
+                      <SelectItem key={model.id} value={model.id}>
+                        {model.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <label className="text-xs font-medium text-muted-foreground">Effort</label>
+                <Select value={effortId || NO_EFFORT} onValueChange={setEffortId} disabled={!target}>
+                  <SelectTrigger className="mt-1" aria-label="Target effort">
+                    <SelectValue placeholder="Pick effort" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {!target && <SelectItem value={NO_EFFORT}>Pick effort</SelectItem>}
+                    {(target?.effortModes ?? []).map((mode) => (
+                      <SelectItem key={mode.id} value={mode.id}>
+                        {mode.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Presets">
+              {TARGET_PRESETS.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  disabled={!target}
+                  aria-pressed={presetId === preset.id}
+                  onClick={() => applyPreset(preset.id)}
+                  className={`rounded-md border px-2.5 py-1 text-xs transition-colors disabled:opacity-50 ${toggleClass(
+                    presetId === preset.id
+                  )}`}
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Target toggles">
+              {TOGGLE_OPTIONS.map((toggle) => {
+                const active = Boolean(toggles[toggle.id]);
+                return (
+                  <button
+                    key={toggle.id}
+                    type="button"
+                    disabled={!target}
+                    aria-pressed={active}
+                    title={toggle.description}
+                    onClick={() => {
+                      setToggles((current) => ({ ...current, [toggle.id]: !active }));
+                      setSaved(false);
+                    }}
+                    className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs transition-colors disabled:opacity-50 ${toggleClass(
+                      active
+                    )}`}
+                  >
+                    {active && <Check className="h-3 w-3" />}
+                    {toggle.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {target && (
+              <div className="mt-3 flex items-start justify-between gap-3 rounded-md bg-muted/50 px-3 py-2">
+                <p className="min-w-0 text-xs text-muted-foreground">
+                  {target.guidance[0]?.rule}
+                  {compiledMeta && ` Last run: ${compiledMeta.label} / ${compiledMeta.effortLabel}.`}
+                </p>
+                <Button type="button" variant="ghost" size="sm" className="h-7 shrink-0 px-2" onClick={() => seedTarget("")}>
+                  <X className="mr-1 h-3.5 w-3.5" /> Clear
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button onClick={handleRun} disabled={running || !input.trim() || (targetActive && !effortId)}>
+          {running ? `Running… ${secs}s` : targetActive ? "Compile target prompt" : "Optimize"}
+        </Button>
+        {targetActive && running && (
+          <Button variant="ghost" onClick={() => compileAbort.current?.abort()}>
+            <Square className="mr-1 h-4 w-4" /> Stop
+          </Button>
+        )}
+        {!targetActive && running && (
+          <Button variant="ghost" onClick={stop}>
+            <Square className="mr-1 h-4 w-4" /> Stop
+          </Button>
+        )}
+      </div>
+
+      {activeError && <ErrorAlert className="mt-4" title="Run failed" message={activeError} />}
+
+      <AiOutput
+        output={activeOutput}
+        status={activeStatus}
+        label={outputLabel}
+        exportLabel={targetActive ? "Export .md" : "Export"}
+      />
+
+      {!targetActive && status === "done" && output && (
+        <div className="mt-3">
+          <RefineRow
+            onRefine={(instruction) => {
+              setSaved(false);
+              refine(instruction);
+            }}
+            busy={isRunning}
+          />
+        </div>
+      )}
+
+      {activeStatus === "done" && activeOutput && (
+        <div className="mt-3">
+          <Button variant="outline" onClick={handleSave} disabled={saving || saved}>
+            {saved ? "Saved ✓" : saving ? "Saving…" : "Save to library"}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
