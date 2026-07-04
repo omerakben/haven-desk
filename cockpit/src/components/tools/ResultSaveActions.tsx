@@ -53,7 +53,7 @@ export function ResultSaveActions({ text, action }: { text: string; action: Quic
       <Button
         variant="outline"
         size="sm"
-        className="h-7 px-2 text-xs"
+        className="h-8 px-2 text-xs"
         onClick={saveNote}
         disabled={!text || savingNote || savedNote}
       >

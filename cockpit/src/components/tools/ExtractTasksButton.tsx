@@ -27,7 +27,7 @@ export function ExtractTasksButton({
   busyLabel = "Reading…",
   size = "sm",
   variant = "outline",
-  className = "h-7 px-2 text-xs",
+  className = "h-8 px-2 text-xs",
 }: {
   text: string;
   label?: string;

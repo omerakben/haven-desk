@@ -109,7 +109,7 @@ function CategoryBadge({
   return (
     <button
       type="button"
-      className={cn(badgeVariants({ variant: "outline" }), "cursor-pointer text-[10px] capitalize")}
+      className={cn(badgeVariants({ variant: "outline" }), "min-h-8 cursor-pointer text-[10px] capitalize")}
       title={`Filter by category “${category}”`}
       onClick={() => onClick(category)}
     >
@@ -642,7 +642,7 @@ export function MemoryManager({
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-7 w-7"
+                        className="h-8 w-8"
                         aria-label="Accept merge"
                         onClick={() => acceptMerge(f.id)}
                       >
@@ -651,7 +651,7 @@ export function MemoryManager({
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-7 w-7"
+                        className="h-8 w-8"
                         aria-label="Dismiss merge"
                         onClick={() => remove(f.id)}
                       >
@@ -702,18 +702,18 @@ export function MemoryManager({
                     </Badge>
                   )}
                   {editingId === f.id ? (
-                    <Button variant="ghost" size="icon" className="h-7 w-7" aria-label="Save edit" onClick={() => saveEdit(f.id)}>
+                    <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Save edit" onClick={() => saveEdit(f.id)}>
                       <Check className="h-4 w-4" />
                     </Button>
                   ) : (
-                    <Button variant="ghost" size="icon" className="h-7 w-7" aria-label="Edit fact" onClick={() => startEdit(f)}>
+                    <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Edit fact" onClick={() => startEdit(f)}>
                       <Pencil className="h-4 w-4" />
                     </Button>
                   )}
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-7 w-7"
+                    className="h-8 w-8"
                     aria-label="Accept fact"
                     onClick={() => patch(f.id, { status: "active" })}
                   >
@@ -722,7 +722,7 @@ export function MemoryManager({
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-7 w-7"
+                    className="h-8 w-8"
                     aria-label="Dismiss fact"
                     onClick={() => remove(f.id)}
                   >
@@ -765,7 +765,8 @@ export function MemoryManager({
                   <button
                     type="button"
                     className={
-                      (cat === UNCAT ? "" : "capitalize ") + "cursor-pointer uppercase tracking-wide hover:text-foreground"
+                      (cat === UNCAT ? "" : "capitalize ") +
+                      "min-h-8 cursor-pointer rounded-md px-2 uppercase tracking-wide hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                     }
                     title="Filter by this category"
                     onClick={() => setFilterCategory(cat)}
@@ -818,18 +819,18 @@ export function MemoryManager({
                           {f.source}
                         </Badge>
                         {editingId === f.id ? (
-                          <Button variant="ghost" size="icon" className="h-7 w-7" aria-label="Save edit" onClick={() => saveEdit(f.id)}>
+                          <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Save edit" onClick={() => saveEdit(f.id)}>
                             <Check className="h-4 w-4" />
                           </Button>
                         ) : (
-                          <Button variant="ghost" size="icon" className="h-7 w-7" aria-label="Edit fact" onClick={() => startEdit(f)}>
+                          <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Edit fact" onClick={() => startEdit(f)}>
                             <Pencil className="h-4 w-4" />
                           </Button>
                         )}
                         <Button
                           variant="ghost"
                           size="icon"
-                          className={"h-7 w-7 " + (f.neverShare ? "text-primary" : "")}
+                          className={"h-8 w-8 " + (f.neverShare ? "text-primary" : "")}
                           aria-label={f.neverShare ? "Unlock fact (allow in hand-offs)" : "Lock fact (never include in hand-offs)"}
                           title={f.neverShare ? "Locked — never included in Smart Guide hand-offs" : "Lock so this fact is never included in a Smart Guide hand-off"}
                           onClick={() => patch(f.id, { neverShare: !f.neverShare })}
@@ -839,7 +840,7 @@ export function MemoryManager({
                         <Button
                           variant="ghost"
                           size="icon"
-                          className={"h-7 w-7 " + (f.pinned ? "text-yellow-500" : "")}
+                          className={"h-8 w-8 " + (f.pinned ? "text-yellow-500" : "")}
                           aria-label="Pin fact"
                           onClick={() => patch(f.id, { pinned: !f.pinned })}
                         >
@@ -848,7 +849,7 @@ export function MemoryManager({
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-7 w-7"
+                          className="h-8 w-8"
                           aria-label="Delete fact"
                           onClick={() => remove(f.id)}
                         >
@@ -882,7 +883,7 @@ export function MemoryManager({
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-7 w-7"
+                      className="h-8 w-8"
                       aria-label="Restore fact"
                       onClick={() => patch(f.id, { status: "active" })}
                     >
@@ -891,7 +892,7 @@ export function MemoryManager({
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-7 w-7"
+                      className="h-8 w-8"
                       aria-label="Delete fact"
                       onClick={() => remove(f.id)}
                     >
@@ -933,7 +934,7 @@ export function MemoryManager({
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-7 w-7"
+                      className="h-8 w-8"
                       aria-label="Restore fact"
                       onClick={() => restore(f.id)}
                     >
@@ -942,7 +943,7 @@ export function MemoryManager({
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-7 w-7 text-destructive"
+                      className="h-8 w-8 text-destructive"
                       aria-label="Delete forever"
                       title="Delete forever"
                       onClick={() => purge(f.id)}

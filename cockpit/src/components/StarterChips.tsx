@@ -139,7 +139,7 @@ export function StarterChips({ target, fallback, current, onPick, editFields, he
               type="button"
               onClick={() => onPick(s.inputs)}
               disabled={disabled}
-              className="inline-flex items-center gap-1 rounded-full border border-primary/45 bg-primary/10 px-2.5 py-1 text-xs font-medium text-foreground shadow-sm transition-colors hover:border-primary/70 hover:bg-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 disabled:pointer-events-none disabled:opacity-50"
+              className="inline-flex min-h-8 items-center gap-1 rounded-full border border-primary/45 bg-primary/10 px-3 py-1 text-xs font-medium text-foreground shadow-sm transition-colors hover:border-primary/70 hover:bg-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 disabled:pointer-events-none disabled:opacity-50"
             >
               <Play className="h-3 w-3 text-primary" /> {s.label}
             </button>
@@ -150,7 +150,7 @@ export function StarterChips({ target, fallback, current, onPick, editFields, he
                   onClick={() => setEditing(s)}
                   aria-label={`Edit ${s.label}`}
                   title="Edit"
-                  className="rounded p-1 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                  className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                 >
                   <Pencil className="h-3 w-3" />
                 </button>
@@ -160,7 +160,7 @@ export function StarterChips({ target, fallback, current, onPick, editFields, he
                   disabled={busy}
                   aria-label={`Delete ${s.label}`}
                   title="Delete"
-                  className="rounded p-1 text-muted-foreground hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-50"
+                  className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-50"
                 >
                   <X className="h-3 w-3" />
                 </button>
@@ -171,11 +171,11 @@ export function StarterChips({ target, fallback, current, onPick, editFields, he
 
         <span className="ml-auto flex items-center gap-1">
           {canSave && (
-            <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => setSaveOpen(true)}>
+            <Button variant="ghost" size="sm" className="h-8 px-2 text-xs" onClick={() => setSaveOpen(true)}>
               <Plus className="mr-1 h-3.5 w-3.5" /> Save current
             </Button>
           )}
-          <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => setManage((m) => !m)}>
+          <Button variant="ghost" size="sm" className="h-8 px-2 text-xs" onClick={() => setManage((m) => !m)}>
             {manage ? "Done" : "Manage"}
           </Button>
         </span>
@@ -183,7 +183,7 @@ export function StarterChips({ target, fallback, current, onPick, editFields, he
 
       {manage && (
         <div className="mt-2 flex items-center gap-2 border-t border-primary/15 pt-2">
-          <Button variant="ghost" size="sm" disabled={busy} className="h-7 px-2 text-xs text-muted-foreground" onClick={() => setResetOpen(true)}>
+          <Button variant="ghost" size="sm" disabled={busy} className="h-8 px-2 text-xs text-muted-foreground" onClick={() => setResetOpen(true)}>
             <RotateCcw className="mr-1 h-3.5 w-3.5" /> Reset to defaults
           </Button>
         </div>

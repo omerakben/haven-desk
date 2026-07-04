@@ -56,7 +56,7 @@ export function TaskCard({
         <button
           {...attributes}
           {...listeners}
-          className="mt-0.5 cursor-grab text-muted-foreground"
+          className="mt-0.5 flex h-8 w-8 cursor-grab items-center justify-center rounded-md text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
           aria-label="Drag handle"
         >
           <GripVertical className="h-4 w-4" />
@@ -68,7 +68,7 @@ export function TaskCard({
               (onFilterModule ? (
                 <button
                   type="button"
-                  className={cn(badgeVariants({ variant: "outline" }), "cursor-pointer border-primary/40 text-[10px] font-medium")}
+                  className={cn(badgeVariants({ variant: "outline" }), "min-h-8 cursor-pointer border-primary/40 text-[10px] font-medium")}
                   title={`Filter by module “${task.module}”`}
                   onClick={() => onFilterModule(task.module as string)}
                 >
@@ -82,7 +82,7 @@ export function TaskCard({
             {onFilterPriority ? (
               <button
                 type="button"
-                className={cn(badgeVariants({ variant: PRIORITY_VARIANT[task.priority] }), "cursor-pointer text-[10px]")}
+                className={cn(badgeVariants({ variant: PRIORITY_VARIANT[task.priority] }), "min-h-8 cursor-pointer text-[10px]")}
                 title={`Filter by ${task.priority} priority`}
                 onClick={() => onFilterPriority(task.priority)}
               >
@@ -110,7 +110,7 @@ export function TaskCard({
             <Button
               variant="ghost"
               size="icon"
-              className="h-6 w-6"
+              className="h-8 w-8"
               aria-label="Add to calendar"
               onClick={() =>
                 downloadText(
@@ -131,7 +131,7 @@ export function TaskCard({
           <Button
             variant="ghost"
             size="icon"
-            className="h-6 w-6"
+            className="h-8 w-8"
             aria-label="Edit task"
             onClick={() => onEdit(task)}
           >
@@ -140,7 +140,7 @@ export function TaskCard({
           <Button
             variant="ghost"
             size="icon"
-            className="h-6 w-6"
+            className="h-8 w-8"
             aria-label="Delete task"
             onClick={() => onDelete(task.id)}
           >

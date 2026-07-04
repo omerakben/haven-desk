@@ -483,13 +483,13 @@ export function QaPipeline({ initialSessionId = null }: { initialSessionId?: str
                       key={v}
                       size="sm"
                       variant={g.expectedVerdict === v ? "secondary" : "ghost"}
-                      className="h-7 px-2 text-xs"
+                      className="h-8 px-2 text-xs"
                       onClick={() => g.expectedVerdict !== v && relabelGolden(g.id, v)}
                     >
                       {v}
                     </Button>
                   ))}
-                  <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => deleteGolden(g.id)}>
+                  <Button size="sm" variant="ghost" className="h-8 px-2 text-xs" onClick={() => deleteGolden(g.id)}>
                     Remove
                   </Button>
                 </div>
