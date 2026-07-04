@@ -96,7 +96,7 @@ export default async function Dashboard() {
                     href={`/tools/notes?ideaId=${n.id}`}
                     className="inline-flex min-h-8 max-w-full items-center rounded-md px-1 text-foreground/80 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
                   >
-                    {n.title}
+                    <span className="truncate">{n.title}</span>
                   </Link>
                 </li>
               ))}
@@ -114,7 +114,7 @@ export default async function Dashboard() {
                     href="/tools/prompt-library"
                     className="inline-flex min-h-8 max-w-full items-center rounded-md px-1 text-foreground/80 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
                   >
-                    {p.title}
+                    <span className="truncate">{p.title}</span>
                   </Link>
                 </li>
               ))}

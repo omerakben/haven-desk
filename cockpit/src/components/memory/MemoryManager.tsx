@@ -808,7 +808,7 @@ export function MemoryManager({
                         {f.projectName && (
                           <button
                             type="button"
-                            className={cn(badgeVariants({ variant: "outline" }), "shrink-0 cursor-pointer text-[10px]")}
+                            className={cn(badgeVariants({ variant: "outline" }), "min-h-8 shrink-0 cursor-pointer text-[10px]")}
                             title={`Filter by project “${f.projectName}”`}
                             onClick={() => setFilterProject(f.projectId ?? NONE)}
                           >
@@ -868,7 +868,7 @@ export function MemoryManager({
       {archived.length > 0 && (
         <div className="mt-8">
           <button
-            className="text-sm font-medium text-muted-foreground hover:text-foreground"
+            className="inline-flex min-h-8 items-center rounded-md text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
             onClick={() => setShowArchived((s) => !s)}
           >
             Archived ({archived.length}) {showArchived ? "▾" : "▸"}
@@ -909,7 +909,7 @@ export function MemoryManager({
       {trashed.length > 0 && (
         <div className="mt-8">
           <button
-            className="text-sm font-medium text-muted-foreground hover:text-foreground"
+            className="inline-flex min-h-8 items-center rounded-md text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
             onClick={() => setShowTrash((s) => !s)}
           >
             Trash ({trashed.length}) {showTrash ? "▾" : "▸"}

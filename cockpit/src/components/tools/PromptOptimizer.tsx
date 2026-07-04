@@ -64,6 +64,12 @@ async function savePrompt(original: string, optimized: string, source = "optimiz
   }
 }
 
+/** Wall-clock elapsed ticker (module-level: Date.now is impure in render scope). */
+function startWallClockTimer(onTick: (ms: number) => void): ReturnType<typeof setInterval> {
+  const startedAt = Date.now();
+  return setInterval(() => onTick(Date.now() - startedAt), 250);
+}
+
 function formatChars(chars: number) {
   return new Intl.NumberFormat("en-US").format(chars);
 }
@@ -78,11 +84,14 @@ function inferSuggestedPresetId(prompt: string): string | null {
   const text = prompt.toLowerCase();
   if (!text.trim()) return null;
 
-  if (/\b(email|reply|message|letter|draft|write|rewrite|tone|friendly|formal|newsletter|post|copy|summary)\b/.test(text)) {
-    return "writing";
-  }
+  // Coding keywords win first: everyday writing verbs (write/draft) show up in
+  // most coding prompts ("write a function…"), so checking writing first would
+  // mis-suggest Writing for them.
   if (/\b(code|bug|api|test|typescript|javascript|component|function|refactor|stack trace|schema|endpoint)\b/.test(text)) {
     return "coding";
+  }
+  if (/\b(email|reply|message|letter|draft|write|rewrite|tone|friendly|formal|newsletter|post|copy|summary)\b/.test(text)) {
+    return "writing";
   }
   if (/\b(agent|workflow|multi-step|browser|research|debug|diagnose|validate|qa|plan|handoff|evidence)\b/.test(text)) {
     return "agentic";
@@ -107,7 +116,11 @@ export function PromptOptimizer() {
   const [compileElapsedMs, setCompileElapsedMs] = useState(0);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
-  const lastRunInput = useRef("");
+  // One snapshot per run path: the two outputs live in separate state
+  // (useAiTool vs compile), so a shared ref could pair a stale output with
+  // an input that never produced it (the audited save-after-run guarantee).
+  const lastOptimizeInput = useRef("");
+  const lastCompileInput = useRef("");
   const compileAbort = useRef<AbortController | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const isMounted = useRef(true);
@@ -198,7 +211,7 @@ export function PromptOptimizer() {
 
   async function runDefault() {
     setSaved(false);
-    lastRunInput.current = input;
+    lastOptimizeInput.current = input;
     await run(input);
   }
 
@@ -211,11 +224,13 @@ export function PromptOptimizer() {
     setCompileError(null);
     setCompileStatus("streaming");
     setCompileElapsedMs(0);
-    lastRunInput.current = input;
+    lastCompileInput.current = input;
 
     abortCompileRun();
     clearCompileTimer();
-    timerRef.current = setInterval(() => setCompileElapsedMs((elapsed) => elapsed + 250), 250);
+    // Wall-clock elapsed (matches useAiTool) — interval ticks undercount in
+    // throttled background tabs, exactly the tabbed-away long-compile case.
+    timerRef.current = startWallClockTimer(setCompileElapsedMs);
     const ctrl = new AbortController();
     compileAbort.current = ctrl;
 
@@ -258,9 +273,10 @@ export function PromptOptimizer() {
   async function handleSave() {
     const visibleOutput = targetActive ? compiled : output;
     if (!visibleOutput) return;
+    const originalInput = targetActive ? lastCompileInput.current : lastOptimizeInput.current;
     setSaving(true);
     try {
-      await savePrompt(lastRunInput.current, visibleOutput, targetActive ? "target-aware-optimizer" : "optimizer");
+      await savePrompt(originalInput, visibleOutput, targetActive ? "target-aware-optimizer" : "optimizer");
       setSaved(true);
       toast.success("Saved to library");
     } catch (e) {
@@ -466,6 +482,7 @@ export function PromptOptimizer() {
         status={activeStatus}
         label={outputLabel}
         exportLabel={targetActive ? "Export .md" : "Export"}
+        exportFileName={targetActive ? "compiled-prompt.md" : "optimized-prompt.md"}
       />
 
       {!targetActive && status === "done" && output && (

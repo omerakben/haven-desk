@@ -16,13 +16,20 @@ export function AiOutput({
   status,
   label = "Output",
   exportLabel = "Export",
+  exportFileName,
 }: {
   output: string;
   status: AiToolStatus;
   label?: string;
   exportLabel?: string;
+  /** Stable download name; without it the (possibly dynamic) label is sanitized. */
+  exportFileName?: string;
 }) {
-  const [manualCopyOpen, setManualCopyOpen] = useState(false);
+  // The panel mirrors one specific result: track WHICH output it was opened
+  // for, so it closes by derivation when the output changes (a new run, a
+  // refine, or the optimizer's mode flip) — no effect needed.
+  const [manualCopyFor, setManualCopyFor] = useState<string | null>(null);
+  const manualCopyOpen = manualCopyFor !== null && manualCopyFor === output && Boolean(output);
   const manualCopyRef = useRef<HTMLTextAreaElement | null>(null);
 
   useEffect(() => {
@@ -58,7 +65,7 @@ export function AiOutput({
   }
 
   function showManualCopy() {
-    setManualCopyOpen(true);
+    setManualCopyFor(output);
     toast.error("Copy failed. Raw text is selected below.");
   }
 
@@ -66,7 +73,7 @@ export function AiOutput({
     if (navigator.clipboard?.writeText) {
       try {
         await navigator.clipboard.writeText(output);
-        setManualCopyOpen(false);
+        setManualCopyFor(null);
         toast.success("Copied");
         return;
       } catch {
@@ -75,7 +82,7 @@ export function AiOutput({
     }
 
     if (copyWithHiddenTextarea()) {
-      setManualCopyOpen(false);
+      setManualCopyFor(null);
       toast.success("Copied");
       return;
     }
@@ -107,7 +114,13 @@ export function AiOutput({
             variant="ghost"
             size="sm"
             disabled={!output}
-            onClick={() => downloadText(`${label.toLowerCase().replace(/\s+/g, "-")}.md`, output, "text/markdown")}
+            onClick={() =>
+              downloadText(
+                exportFileName ?? `${label.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "")}.md`,
+                output,
+                "text/markdown"
+              )
+            }
             title="Download as Markdown"
           >
             <Download className="mr-1 h-4 w-4" /> {exportLabel}
@@ -130,7 +143,7 @@ export function AiOutput({
                 size="icon"
                 className="h-8 w-8 shrink-0"
                 aria-label="Close manual copy"
-                onClick={() => setManualCopyOpen(false)}
+                onClick={() => setManualCopyFor(null)}
               >
                 <X className="h-4 w-4" />
               </Button>

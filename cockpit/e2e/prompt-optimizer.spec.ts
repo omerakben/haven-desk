@@ -278,11 +278,86 @@ test.describe("prompt optimizer (mocked engine)", () => {
     await page.getByRole("button", { name: /compile target prompt/i }).click();
     await expect(page.getByText(/targeted prompt/i)).toBeVisible();
     await page.getByRole("button", { name: /save to library/i }).click();
+    await expect(page.getByRole("button", { name: /saved/i })).toBeVisible();
 
     expect(savedBody).toMatchObject({
       original: "rough target prompt",
       optimized: "# Role\nTargeted prompt",
       source: "target-aware-optimizer",
     });
+  });
+
+  test("save pairs each mode's output with the input that produced it", async ({ page }) => {
+    await page.route("**/api/optimize", (route) =>
+      route.fulfill({ status: 200, contentType: "text/plain; charset=utf-8", body: "Optimized A." })
+    );
+    await page.route("**/api/optimize/compile", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          compiled: "# Role\nCompiled B",
+          envelope: { goal: "", request: "Compiled B", context: "", expectedFormat: "", limitations: "" },
+          target: { id: "gpt-5-5", label: "GPT-5.5", provider: "openai", effortLabel: "Medium", presetLabel: null },
+          chars: 18,
+        }),
+      })
+    );
+    let savedBody: unknown = null;
+    await page.route("**/api/prompts", (route) => {
+      savedBody = route.request().postDataJSON();
+      return route.fulfill({ contentType: "application/json", body: JSON.stringify({ prompt: { id: "p3" } }) });
+    });
+
+    const promptBox = page.getByPlaceholder(/paste a rough prompt/i);
+    await page.goto("/tools/prompt-optimizer");
+
+    // Default optimize with input A…
+    await promptBox.fill("input A");
+    await page.getByRole("button", { name: /^optimize$/i }).click();
+    await expect(page.getByText("Optimized A.")).toBeVisible();
+
+    // …then compile input B for a target…
+    await page.getByRole("button", { name: /optimize for a specific model/i }).click();
+    await page.getByRole("button", { name: "OpenAI", exact: true }).click();
+    await page.getByRole("combobox", { name: "Target model" }).click();
+    await page.getByRole("option", { name: "GPT-5.5" }).click();
+    await promptBox.fill("input B");
+    await page.getByRole("button", { name: /compile target prompt/i }).click();
+    await expect(page.getByText("Compiled B")).toBeVisible();
+
+    // …then clear the target: the stale optimize result resurfaces. Saving it
+    // must pair it with input A (which produced it), never input B.
+    await page.getByRole("button", { name: "Clear", exact: true }).click();
+    await expect(page.getByText("Optimized A.")).toBeVisible();
+    await page.getByRole("button", { name: /save to library/i }).click();
+    await expect(page.getByRole("button", { name: /saved/i })).toBeVisible();
+
+    expect(savedBody).toMatchObject({
+      original: "input A",
+      optimized: "Optimized A.",
+      source: "optimizer",
+    });
+  });
+
+  test("surfaces a compile failure as a run error", async ({ page }) => {
+    await page.route("**/api/optimize/compile", (route) =>
+      route.fulfill({
+        status: 502,
+        contentType: "application/json",
+        body: JSON.stringify({ error: "Couldn't process that prompt. Try again." }),
+      })
+    );
+
+    await page.goto("/tools/prompt-optimizer");
+    await page.getByPlaceholder(/paste a rough prompt/i).fill("rough");
+    await page.getByRole("button", { name: /optimize for a specific model/i }).click();
+    await page.getByRole("button", { name: "OpenAI", exact: true }).click();
+    await page.getByRole("combobox", { name: "Target model" }).click();
+    await page.getByRole("option", { name: "GPT-5.5" }).click();
+    await page.getByRole("button", { name: /compile target prompt/i }).click();
+
+    await expect(page.getByText(/run failed/i)).toBeVisible();
+    await expect(page.getByText(/couldn't process that prompt/i)).toBeVisible();
   });
 });
