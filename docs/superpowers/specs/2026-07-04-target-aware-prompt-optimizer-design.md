@@ -92,6 +92,7 @@ The page becomes a client component that keeps the default flow pixel-identical 
 ## Error handling / degradation
 
 - Engine down → the standard 503 health-gate response and banner; the panel still renders.
+- Extraction call failure after readiness checks → a clean JSON error response; the route never leaks an unhandled model/JSON exception to the user.
 - Extraction garbage/empty → the gate above; compile always succeeds on a gated envelope.
 - Compile is pure and cannot fail at runtime; malformed request bodies → 400.
 

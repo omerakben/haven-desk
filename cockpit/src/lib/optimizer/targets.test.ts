@@ -44,4 +44,11 @@ describe("optimizer target registry", () => {
       }
     }
   });
+
+  it("uses documented per-model default effort overrides", () => {
+    const gpt55 = TARGET_MODELS.find((model) => model.id === "gpt-5-5");
+
+    expect(gpt55).toBeDefined();
+    expect(getDefaultEffortId(gpt55!)).toBe("medium");
+  });
 });

@@ -173,6 +173,7 @@ function compileOpenAI(
     return compact([
       section("Role:", role),
       section("Instructions:", instructions),
+      section("Goal:", envelope.goal),
       section("Context:", envelope.context),
       section("Task:", envelope.request),
       section("Output format:", envelope.expectedFormat),

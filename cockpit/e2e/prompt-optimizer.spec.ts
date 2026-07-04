@@ -198,6 +198,13 @@ test.describe("prompt optimizer (mocked engine)", () => {
     await expect(page.getByRole("button", { name: /bottom task/i })).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByRole("button", { name: /xml sections/i })).toHaveAttribute("aria-pressed", "false");
     await expect(page.getByRole("button", { name: /writing suggested/i })).toBeVisible();
+    await page.getByRole("button", { name: "Coding", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Reasoning cue", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("button", { name: "Progress checks", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Coding", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Reasoning cue", exact: true })).toHaveAttribute("aria-pressed", "false");
+    await expect(page.getByRole("button", { name: "Progress checks", exact: true })).toHaveAttribute("aria-pressed", "false");
+    await expect(page.getByRole("button", { name: /bottom task/i })).toHaveAttribute("aria-pressed", "true");
 
     await page.getByRole("button", { name: /compile target prompt/i }).click();
     await expect(page.getByText(/compiled prompt/i)).toBeVisible();

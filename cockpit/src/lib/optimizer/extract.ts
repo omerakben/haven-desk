@@ -73,6 +73,7 @@ export async function extractEnvelope(rawPrompt: string): Promise<PromptEnvelope
       { role: "user", content: rawPrompt },
     ],
     PROMPT_ENVELOPE_SCHEMA,
+    // Envelope extraction is a deterministic schema gate, not a creative rewrite.
     { baseUrl: cfg.baseUrl, model: cfg.model, temperature: 0 }
   );
 

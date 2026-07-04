@@ -84,6 +84,18 @@ describe("compileTargetPrompt", () => {
     expect(compiled).not.toContain(model.label);
   });
 
+  it("preserves the goal in OpenAI prompts when Markdown hierarchy is disabled", () => {
+    const model = target("gpt-5-5");
+    const compiled = compileTargetPrompt(envelope, model, {
+      effortId: "medium",
+      toggles: { markdownHierarchy: false },
+    });
+
+    expect(compiled).toContain(`Goal:\n${envelope.goal}`);
+    expect(compiled.indexOf("Goal:")).toBeLessThan(compiled.indexOf("Context:"));
+    expect(compiled).toContain(`Task:\n${envelope.request}`);
+  });
+
   it("applies preset guidance and toggle effects", () => {
     const model = target("gpt-5-4");
     const compiled = compileTargetPrompt(envelope, model, {

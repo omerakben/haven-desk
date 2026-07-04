@@ -94,6 +94,7 @@ test.describe("phase 2 tools", () => {
     const back = page.getByRole("button", { name: "All actions" });
     const box = await back.boundingBox();
     expect(box).not.toBeNull();
+    expect(box!.width).toBeGreaterThanOrEqual(32);
     expect(box!.height).toBeGreaterThanOrEqual(32);
 
     await back.click();
