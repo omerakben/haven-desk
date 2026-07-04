@@ -614,7 +614,7 @@ export function TasksView({
                   </Badge>
                   <button
                     type="button"
-                    className={cn(badgeVariants({ variant: PRIORITY_VARIANT[t.priority] }), "shrink-0 cursor-pointer text-[10px]")}
+                    className={cn(badgeVariants({ variant: PRIORITY_VARIANT[t.priority] }), "min-h-8 shrink-0 cursor-pointer text-[10px]")}
                     title={`Filter by ${t.priority} priority`}
                     onClick={() => setPriorityFilter(t.priority)}
                   >
@@ -628,7 +628,7 @@ export function TasksView({
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-7 w-7"
+                    className="h-8 w-8"
                     aria-label="Edit task"
                     onClick={() => setEditing(t)}
                   >
@@ -637,7 +637,7 @@ export function TasksView({
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-7 w-7"
+                    className="h-8 w-8"
                     aria-label="Delete task"
                     onClick={() => deleteTask(t.id)}
                   >

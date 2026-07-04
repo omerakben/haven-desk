@@ -59,7 +59,7 @@ function SaveAnswer({ text }: { text: string }) {
   return (
     <div className="mt-3 flex flex-wrap items-center gap-2">
       <span className="text-xs text-muted-foreground">Save it:</span>
-      <Button variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={save} disabled={saving || saved}>
+      <Button variant="outline" size="sm" className="h-8 px-2 text-xs" onClick={save} disabled={saving || saved}>
         {saved ? <Check className="mr-1 h-3.5 w-3.5" /> : <StickyNote className="mr-1 h-3.5 w-3.5" />}
         {saved ? "Saved" : "Save as note"}
       </Button>
@@ -125,7 +125,7 @@ export function Refine() {
               title={m.blurb}
               aria-pressed={active}
               className={cn(
-                "rounded-full border px-3 py-1 text-sm transition-colors disabled:opacity-50",
+                "rounded-full border px-3 py-1 text-sm min-h-8 transition-colors disabled:opacity-50",
                 active
                   ? "border-primary bg-primary/10 font-medium text-foreground"
                   : "border-border text-muted-foreground hover:border-primary/45 hover:bg-primary/5",
