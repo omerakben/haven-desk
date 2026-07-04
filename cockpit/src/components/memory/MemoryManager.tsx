@@ -642,7 +642,7 @@ export function MemoryManager({
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-8 w-8"
+                        className="h-8 w-8 shrink-0"
                         aria-label="Accept merge"
                         onClick={() => acceptMerge(f.id)}
                       >
@@ -651,7 +651,7 @@ export function MemoryManager({
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-8 w-8"
+                        className="h-8 w-8 shrink-0"
                         aria-label="Dismiss merge"
                         onClick={() => remove(f.id)}
                       >
@@ -677,7 +677,7 @@ export function MemoryManager({
           <div className="mt-2 space-y-2">
             {pendingNew.map((f) => (
               <Card key={f.id}>
-                <CardContent className="flex items-center gap-3 py-3">
+                <CardContent className="flex flex-wrap items-center gap-2 py-3 sm:gap-3">
                   <Badge variant="secondary" className="text-[10px]">
                     ai
                   </Badge>
@@ -702,18 +702,18 @@ export function MemoryManager({
                     </Badge>
                   )}
                   {editingId === f.id ? (
-                    <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Save edit" onClick={() => saveEdit(f.id)}>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" aria-label="Save edit" onClick={() => saveEdit(f.id)}>
                       <Check className="h-4 w-4" />
                     </Button>
                   ) : (
-                    <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Edit fact" onClick={() => startEdit(f)}>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" aria-label="Edit fact" onClick={() => startEdit(f)}>
                       <Pencil className="h-4 w-4" />
                     </Button>
                   )}
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-8 w-8"
+                    className="h-8 w-8 shrink-0"
                     aria-label="Accept fact"
                     onClick={() => patch(f.id, { status: "active" })}
                   >
@@ -722,7 +722,7 @@ export function MemoryManager({
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-8 w-8"
+                    className="h-8 w-8 shrink-0"
                     aria-label="Dismiss fact"
                     onClick={() => remove(f.id)}
                   >
@@ -778,7 +778,7 @@ export function MemoryManager({
                 <div className="space-y-2">
                   {items.map((f) => (
                     <Card key={f.id}>
-                      <CardContent className="flex items-center gap-3 py-3">
+                      <CardContent className="flex flex-wrap items-center gap-2 py-3 sm:gap-3">
                         <input
                           type="checkbox"
                           className="h-4 w-4 shrink-0"
@@ -819,18 +819,18 @@ export function MemoryManager({
                           {f.source}
                         </Badge>
                         {editingId === f.id ? (
-                          <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Save edit" onClick={() => saveEdit(f.id)}>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" aria-label="Save edit" onClick={() => saveEdit(f.id)}>
                             <Check className="h-4 w-4" />
                           </Button>
                         ) : (
-                          <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Edit fact" onClick={() => startEdit(f)}>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" aria-label="Edit fact" onClick={() => startEdit(f)}>
                             <Pencil className="h-4 w-4" />
                           </Button>
                         )}
                         <Button
                           variant="ghost"
                           size="icon"
-                          className={"h-8 w-8 " + (f.neverShare ? "text-primary" : "")}
+                          className={"h-8 w-8 shrink-0 " + (f.neverShare ? "text-primary" : "")}
                           aria-label={f.neverShare ? "Unlock fact (allow in hand-offs)" : "Lock fact (never include in hand-offs)"}
                           title={f.neverShare ? "Locked — never included in Smart Guide hand-offs" : "Lock so this fact is never included in a Smart Guide hand-off"}
                           onClick={() => patch(f.id, { neverShare: !f.neverShare })}
@@ -840,7 +840,7 @@ export function MemoryManager({
                         <Button
                           variant="ghost"
                           size="icon"
-                          className={"h-8 w-8 " + (f.pinned ? "text-yellow-500" : "")}
+                          className={"h-8 w-8 shrink-0 " + (f.pinned ? "text-yellow-500" : "")}
                           aria-label="Pin fact"
                           onClick={() => patch(f.id, { pinned: !f.pinned })}
                         >
@@ -849,7 +849,7 @@ export function MemoryManager({
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-8 w-8"
+                          className="h-8 w-8 shrink-0"
                           aria-label="Delete fact"
                           onClick={() => remove(f.id)}
                         >
@@ -877,13 +877,13 @@ export function MemoryManager({
             <div className="mt-2 space-y-2">
               {archived.map((f) => (
                 <Card key={f.id}>
-                  <CardContent className="flex items-center gap-3 py-3">
+                  <CardContent className="flex flex-wrap items-center gap-2 py-3 sm:gap-3">
                     <CategoryBadge category={f.category} onClick={setFilterCategory} />
                     <span className="flex-1 text-sm text-muted-foreground">{f.value}</span>
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-8 w-8"
+                      className="h-8 w-8 shrink-0"
                       aria-label="Restore fact"
                       onClick={() => patch(f.id, { status: "active" })}
                     >
@@ -892,7 +892,7 @@ export function MemoryManager({
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-8 w-8"
+                      className="h-8 w-8 shrink-0"
                       aria-label="Delete fact"
                       onClick={() => remove(f.id)}
                     >
@@ -921,7 +921,7 @@ export function MemoryManager({
               </p>
               {trashed.map((f) => (
                 <Card key={f.id}>
-                  <CardContent className="flex items-center gap-3 py-3">
+                  <CardContent className="flex flex-wrap items-center gap-2 py-3 sm:gap-3">
                     <span className="flex-1 text-sm text-muted-foreground line-through">
                       {f.key ? `${f.key}: ` : ""}
                       {f.value}
@@ -934,7 +934,7 @@ export function MemoryManager({
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-8 w-8"
+                      className="h-8 w-8 shrink-0"
                       aria-label="Restore fact"
                       onClick={() => restore(f.id)}
                     >
@@ -943,7 +943,7 @@ export function MemoryManager({
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-8 w-8 text-destructive"
+                      className="h-8 w-8 shrink-0 text-destructive"
                       aria-label="Delete forever"
                       title="Delete forever"
                       onClick={() => purge(f.id)}
