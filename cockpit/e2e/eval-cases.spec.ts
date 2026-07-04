@@ -64,6 +64,12 @@ test.describe("eval case generator", () => {
     await expect(page.getByText("adversarial", { exact: true })).toBeVisible();
     await expect(page.getByText("≈ case 3")).toBeVisible();
 
+    for (const label of ["PASS", "BLOCK"]) {
+      const box = await page.getByRole("button", { name: label }).first().boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.height).toBeGreaterThanOrEqual(32);
+    }
+
     await page.getByRole("button", { name: /accept → golden/i }).first().click();
     await expect(page.getByRole("button", { name: /accepted ✓/i })).toBeVisible();
   });

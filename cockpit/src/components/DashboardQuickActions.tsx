@@ -17,7 +17,10 @@ export function DashboardQuickActions({ persona }: { persona?: string | null }) 
     <div>
       <div className="flex items-center justify-between">
         <h2 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Quick actions</h2>
-        <Link href="/tools/quick-actions" className="text-xs text-muted-foreground underline underline-offset-2">
+        <Link
+          href="/tools/quick-actions"
+          className="inline-flex min-h-8 items-center rounded-md px-1 text-xs text-muted-foreground underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+        >
           See all
         </Link>
       </div>

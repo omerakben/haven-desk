@@ -94,7 +94,7 @@ export default async function Dashboard() {
                 <li key={n.id} className="truncate text-sm">
                   <Link
                     href={`/tools/notes?ideaId=${n.id}`}
-                    className="text-foreground/80 hover:text-foreground hover:underline"
+                    className="inline-flex min-h-8 max-w-full items-center rounded-md px-1 text-foreground/80 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
                   >
                     {n.title}
                   </Link>
@@ -110,7 +110,10 @@ export default async function Dashboard() {
             <ul className="mt-2 space-y-1">
               {recent.map((p) => (
                 <li key={p.id} className="truncate text-sm">
-                  <Link href="/tools/prompt-library" className="text-foreground/80 hover:text-foreground hover:underline">
+                  <Link
+                    href="/tools/prompt-library"
+                    className="inline-flex min-h-8 max-w-full items-center rounded-md px-1 text-foreground/80 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+                  >
                     {p.title}
                   </Link>
                 </li>

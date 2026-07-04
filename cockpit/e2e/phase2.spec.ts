@@ -85,4 +85,18 @@ test.describe("phase 2 tools", () => {
     await expect(main.getByRole("link", { name: /email writer/i })).toBeVisible();
     await expect(main.getByRole("link", { name: /brainstorming/i })).toBeVisible();
   });
+
+  test("quick action detail back button keeps a mobile touch target", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/tools/quick-actions?action=reply-to-message");
+    await expect(page.getByRole("heading", { name: "Reply to a message" })).toBeVisible();
+
+    const back = page.getByRole("button", { name: "All actions" });
+    const box = await back.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.height).toBeGreaterThanOrEqual(32);
+
+    await back.click();
+    await expect(page.getByRole("heading", { name: "Quick actions" })).toBeVisible();
+  });
 });

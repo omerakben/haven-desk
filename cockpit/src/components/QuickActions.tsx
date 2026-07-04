@@ -212,7 +212,7 @@ export function QuickActions({ initialActionId }: { initialActionId: string | nu
       <button
         type="button"
         onClick={back}
-        className="inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
+        className="inline-flex min-h-8 items-center gap-1 rounded-md px-1 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
       >
         <ArrowLeft className="h-4 w-4" /> All actions
       </button>
@@ -298,7 +298,7 @@ export function QuickActions({ initialActionId }: { initialActionId: string | nu
                 type="button"
                 onClick={() => refineWith(r.instruction)}
                 disabled={isRunning}
-                className="rounded-full border border-border px-2.5 py-1 text-xs transition-colors hover:border-primary/40 hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 disabled:opacity-60"
+                className="inline-flex min-h-8 items-center rounded-full border border-border px-2.5 py-1 text-xs transition-colors hover:border-primary/40 hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 disabled:opacity-60"
               >
                 {r.label}
               </button>

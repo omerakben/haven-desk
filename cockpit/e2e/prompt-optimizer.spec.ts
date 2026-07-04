@@ -210,6 +210,33 @@ test.describe("prompt optimizer (mocked engine)", () => {
     });
   });
 
+  test("target model controls keep mobile touch targets when expanded", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/tools/prompt-optimizer");
+
+    await page.getByRole("button", { name: /optimize for a specific model/i }).click();
+    await page.getByRole("combobox", { name: "Target model" }).click();
+    await page.getByRole("option", { name: "Claude Fable 5" }).click();
+
+    const controls = [
+      page.getByRole("button", { name: "Coding", exact: true }),
+      page.getByRole("button", { name: "Agentic", exact: true }),
+      page.getByRole("button", { name: /writing/i }),
+      page.getByRole("button", { name: "Reasoning cue", exact: true }),
+      page.getByRole("button", { name: "XML sections", exact: true }),
+      page.getByRole("button", { name: "Bottom task", exact: true }),
+      page.getByRole("button", { name: "Markdown hierarchy", exact: true }),
+      page.getByRole("button", { name: "Progress checks", exact: true }),
+      page.getByRole("button", { name: "Clear", exact: true }),
+    ];
+
+    for (const control of controls) {
+      const box = await control.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.height).toBeGreaterThanOrEqual(32);
+    }
+  });
+
   test("saves the compiled target output verbatim", async ({ page }) => {
     await page.route("**/api/optimize/compile", (route) =>
       route.fulfill({

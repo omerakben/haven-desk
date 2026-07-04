@@ -285,6 +285,7 @@ export function PromptOptimizer() {
           type="button"
           className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm"
           aria-expanded={advancedOpen}
+          aria-label={target ? `Optimize for a specific model: ${target.label}` : "Optimize for a specific model"}
           onClick={() => setAdvancedOpen((open) => !open)}
         >
           <span className="flex min-w-0 items-center gap-2">
@@ -356,7 +357,7 @@ export function PromptOptimizer() {
                   aria-label={target && !presetId && suggestedPresetId === preset.id ? `${preset.label} suggested` : preset.label}
                   aria-pressed={presetId === preset.id}
                   onClick={() => applyPreset(preset.id)}
-                  className={`rounded-md border px-2.5 py-1 text-xs transition-colors disabled:opacity-50 ${toggleClass(
+                  className={`inline-flex min-h-8 items-center rounded-md border px-2.5 py-1 text-xs transition-colors disabled:opacity-50 ${toggleClass(
                     presetId === preset.id
                   )}`}
                 >
@@ -382,7 +383,7 @@ export function PromptOptimizer() {
                       setToggles((current) => ({ ...current, [toggle.id]: !active }));
                       setSaved(false);
                     }}
-                    className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs transition-colors disabled:opacity-50 ${toggleClass(
+                    className={`inline-flex min-h-8 items-center gap-1 rounded-md border px-2.5 py-1 text-xs transition-colors disabled:opacity-50 ${toggleClass(
                       active
                     )}`}
                   >
@@ -399,7 +400,7 @@ export function PromptOptimizer() {
                   {target.guidance[0]?.rule}
                   {compiledMeta && ` Last run: ${compiledMeta.label} / ${compiledMeta.effortLabel}.`}
                 </p>
-                <Button type="button" variant="ghost" size="sm" className="h-7 shrink-0 px-2" onClick={() => seedTarget("")}>
+                <Button type="button" variant="ghost" size="sm" className="h-8 shrink-0 px-2" onClick={() => seedTarget("")}>
                   <X className="mr-1 h-3.5 w-3.5" /> Clear
                 </Button>
               </div>
