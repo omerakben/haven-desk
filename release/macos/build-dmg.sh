@@ -54,6 +54,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 SOURCE_COMMAND="$REPO_ROOT/release/early-access/Haven Desk Setup.command"
 SOURCE_INSTALL="$REPO_ROOT/site/install.sh"
+ENTITLEMENTS="$SCRIPT_DIR/entitlements.plist"
 
 APP_NAME="Haven Desk Setup"
 DIST_DIR="$SCRIPT_DIR/dist"
@@ -115,6 +116,10 @@ if [ ! -f "$SOURCE_INSTALL" ]; then
   bad "bootstrap script not found: $SOURCE_INSTALL"
   exit 1
 fi
+if [ ! -f "$ENTITLEMENTS" ]; then
+  bad "entitlements file not found: $ENTITLEMENTS"
+  exit 1
+fi
 
 say "▶ Haven Desk — building macOS installer dmg"
 if [ "$SKIP_SIGNING" = "1" ]; then
@@ -167,8 +172,11 @@ RES_DIR="$(cd "$(dirname "$0")" && pwd)"
 #     at build time). It installs git if needed, downloads Haven Desk into
 #     ~/HavenDesk (or updates an existing one), runs ./haven setup and
 #     ./haven up, and opens the app.
+# The contributor check requires a regular executable FILE named haven —
+# a mere -x would also match a directory (e.g. /Users/haven when the app
+# runs from ~/Downloads) and mis-route to the contributor branch.
 CANDIDATE_ROOT="$(cd "$SCRIPT_DIR/../.." 2>/dev/null && pwd || true)"
-if [ -z "$CANDIDATE_ROOT" ] || [ ! -x "$CANDIDATE_ROOT/haven" ]; then
+if [ -z "$CANDIDATE_ROOT" ] || [ ! -f "$CANDIDATE_ROOT/haven" ] || [ ! -x "$CANDIDATE_ROOT/haven" ]; then
   exec /bin/bash "$RES_DIR/install.sh"
 fi
 # --- end adaptation; everything below is copied from the .command ---
@@ -223,22 +231,34 @@ ok "app wrapper built: $APP_PATH"
 # ---------------------------------------------------------------------------
 if [ "$SKIP_SIGNING" != "1" ]; then
   say "Signing app bundle"
+  # The hardened runtime blocks Apple-event sends unless the binary carries
+  # the com.apple.security.automation.apple-events entitlement — without it,
+  # the applet's "tell application Terminal" is denied with
+  # errAEEventNotPermitted (-1743) and macOS never even shows the automation
+  # permission prompt. Notarization does NOT catch this (it checks
+  # signatures, not entitlement sufficiency), so the entitlements file is a
+  # hard input here. Info.plist already carries NSAppleEventsUsageDescription
+  # (osacompile adds it); the entitlement is the other half of the pair.
+  #
   # Nested content must be signed inside-out. osacompile's applet has no
   # nested bundles/frameworks here, just plain shell-script resources, so a
   # single codesign of the .app normally covers everything (the scripts are
   # sealed into CodeResources, not signed as their own Mach-O). If a future
   # change adds real nested executable content and codesign refuses the app
-  # over it, sign that nested item directly first, then retry the app:
+  # over it, sign that nested item directly first (no entitlements — those
+  # belong on the app's main executable only), then retry the app:
   #   codesign --force --options runtime --timestamp \
   #     --sign "$SIGN_IDENTITY" "$APP_PATH/Contents/Resources/setup.sh"
-  if ! codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$APP_PATH" 2>"$STAGING_DIR/codesign-app.log"; then
+  if ! codesign --force --options runtime --timestamp --entitlements "$ENTITLEMENTS" --sign "$SIGN_IDENTITY" "$APP_PATH" 2>"$STAGING_DIR/codesign-app.log"; then
     cat "$STAGING_DIR/codesign-app.log" >&2
     note "app-level codesign failed — signing the embedded payload scripts first, then retrying"
     codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$APP_PATH/Contents/Resources/setup.sh"
     codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$APP_PATH/Contents/Resources/install.sh"
-    codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$APP_PATH"
+    codesign --force --options runtime --timestamp --entitlements "$ENTITLEMENTS" --sign "$SIGN_IDENTITY" "$APP_PATH"
   fi
   codesign -vvv --deep --strict "$APP_PATH"
+  echo "--- entitlements on the signed app ---"
+  codesign -d --entitlements - "$APP_PATH"
   ok "app signed: $SIGN_IDENTITY"
 fi
 

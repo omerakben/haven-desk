@@ -33,6 +33,7 @@ For each of these, note the timestamp, what they clicked or typed, and what they
 - [ ] The "wants to control Terminal" permission prompt
 - [ ] Terminal opening and showing setup progress
 - [ ] The download step (the app fetches Haven Desk into `~/HavenDesk` — note if they think it's frozen)
+- [ ] A macOS "developer tools" install dialog, if git isn't on the machine — the setup does not resume by itself after that install finishes, so the participant lands back in a dead Terminal window and has to re-launch the app; watch for this exact shape
 - [ ] Ollama / Docker prerequisite installs, if triggered (these take real time — note if the participant thinks it's frozen)
 - [ ] The browser opening to the running app
 - [ ] Typing a question and getting an answer
