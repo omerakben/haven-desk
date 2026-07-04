@@ -40,7 +40,8 @@ function parseToggles(value: unknown): Partial<Record<ToggleId, boolean>> | Resp
 }
 
 export async function POST(req: Request) {
-  const body = (await req.json().catch(() => ({}))) as CompileRequest;
+  const rawBody = await req.json().catch(() => ({}));
+  const body = (rawBody && typeof rawBody === "object" && !Array.isArray(rawBody) ? rawBody : {}) as CompileRequest;
   const prompt = typeof body.prompt === "string" ? body.prompt : "";
   if (!prompt.trim()) return Response.json({ error: "Missing 'prompt'." }, { status: 400 });
   if (prompt.length > MAX_PROMPT) {
@@ -68,7 +69,12 @@ export async function POST(req: Request) {
   const notReady = await assertOllamaReady();
   if (notReady) return notReady;
 
-  const envelope = await extractEnvelope(prompt);
+  let envelope: Awaited<ReturnType<typeof extractEnvelope>>;
+  try {
+    envelope = await extractEnvelope(prompt);
+  } catch {
+    return Response.json({ error: "Couldn't process that prompt. Try again." }, { status: 502 });
+  }
   const compiled = compileTargetPrompt(envelope, target, { effortId, toggles, presetId });
 
   return Response.json({

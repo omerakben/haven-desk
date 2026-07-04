@@ -41,6 +41,15 @@ describe("POST /api/optimize/compile", () => {
     expect(assertOllamaReady).not.toHaveBeenCalled();
   });
 
+  it("400s on a null JSON body instead of throwing", async () => {
+    const res = await post(null);
+    const data = await res.json();
+
+    expect(res.status).toBe(400);
+    expect(data.error).toMatch(/Missing 'prompt'/);
+    expect(assertOllamaReady).not.toHaveBeenCalled();
+  });
+
   it("400s on unknown target, preset, effort, and toggles", async () => {
     expect((await post({ prompt: "x", targetId: "missing" })).status).toBe(400);
     expect((await post({ prompt: "x", targetId: "gpt-5-5", presetId: "sales" })).status).toBe(400);
@@ -60,6 +69,16 @@ describe("POST /api/optimize/compile", () => {
     expect(res.status).toBe(503);
     expect(data.error).toMatch(/Ollama/);
     expect(extractEnvelope).not.toHaveBeenCalled();
+  });
+
+  it("returns a clean JSON error when envelope extraction fails", async () => {
+    extractEnvelope.mockRejectedValue(new Error("model returned invalid JSON"));
+
+    const res = await post({ prompt: "rough", targetId: "gpt-5-5" });
+    const data = await res.json();
+
+    expect(res.status).toBe(502);
+    expect(data.error).toMatch(/Couldn't process/);
   });
 
   it("extracts, compiles, and returns one-shot JSON", async () => {

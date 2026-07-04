@@ -46,6 +46,7 @@ export type TargetModel = {
   label: string;
   provider: TargetProvider;
   effortModes: EffortMode[];
+  defaultEffortId?: string;
   toggleDefaults: Record<ToggleId, boolean>;
   specialCommands?: SpecialCommand[];
   guidance: TargetGuidance[];
@@ -479,6 +480,7 @@ export const TARGET_MODELS: TargetModel[] = [
     label: "GPT-5.5",
     provider: "openai",
     retrievedAt: RETRIEVED_AT,
+    defaultEffortId: "medium",
     guidance: [
       {
         rule: "Use GPT-5.5 as the flagship target for complex reasoning and coding.",
@@ -549,6 +551,9 @@ export function getModelsForProvider(provider: TargetProvider): TargetModel[] {
 }
 
 export function getDefaultEffortId(targetModel: TargetModel): string {
+  if (targetModel.defaultEffortId && targetModel.effortModes.some((mode) => mode.id === targetModel.defaultEffortId)) {
+    return targetModel.defaultEffortId;
+  }
   return (
     targetModel.effortModes.find((mode) => mode.id === "high") ??
     targetModel.effortModes.find((mode) => mode.id === "medium") ??

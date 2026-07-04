@@ -32,7 +32,7 @@ export function AiOutput({
       manualCopyRef.current?.select();
     });
     return () => window.cancelAnimationFrame(id);
-  }, [manualCopyOpen, output]);
+  }, [manualCopyOpen]);
 
   if (!output && status !== "streaming") return null;
   const streaming = status === "streaming";
@@ -42,6 +42,7 @@ export function AiOutput({
     textarea.value = output;
     textarea.setAttribute("readonly", "");
     textarea.style.position = "fixed";
+    textarea.style.top = "0";
     textarea.style.left = "-9999px";
     document.body.appendChild(textarea);
     textarea.select();
@@ -61,25 +62,25 @@ export function AiOutput({
     toast.error("Copy failed. Raw text is selected below.");
   }
 
-  function copyOutput() {
+  async function copyOutput() {
+    if (navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(output);
+        setManualCopyOpen(false);
+        toast.success("Copied");
+        return;
+      } catch {
+        // Fall through to the legacy path below.
+      }
+    }
+
     if (copyWithHiddenTextarea()) {
       setManualCopyOpen(false);
       toast.success("Copied");
       return;
     }
 
-    if (!navigator.clipboard?.writeText) {
-      showManualCopy();
-      return;
-    }
-
-    navigator.clipboard
-      .writeText(output)
-      .then(() => {
-        setManualCopyOpen(false);
-        toast.success("Copied");
-      })
-      .catch(showManualCopy);
+    showManualCopy();
   }
 
   return (

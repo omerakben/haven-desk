@@ -110,6 +110,7 @@ export function PromptOptimizer() {
   const lastRunInput = useRef("");
   const compileAbort = useRef<AbortController | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const isMounted = useRef(true);
 
   const models = useMemo(() => getModelsForProvider(provider), [provider]);
   const target = modelId ? getTargetModel(modelId) : undefined;
@@ -131,13 +132,27 @@ export function PromptOptimizer() {
   });
 
   useEffect(() => {
+    isMounted.current = true;
     return () => {
+      isMounted.current = false;
       compileAbort.current?.abort();
       if (timerRef.current) clearInterval(timerRef.current);
     };
   }, []);
 
+  function clearCompileTimer() {
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+  }
+
+  function abortCompileRun() {
+    compileAbort.current?.abort();
+  }
+
   function seedTarget(nextModelId: string) {
+    abortCompileRun();
     if (!nextModelId) {
       setModelId("");
       setEffortId("");
@@ -145,6 +160,7 @@ export function PromptOptimizer() {
       setPresetId(null);
       setCompiled("");
       setCompiledMeta(null);
+      setCompiledChars(0);
       setCompileStatus("idle");
       setCompileError(null);
       setSaved(false);
@@ -159,21 +175,24 @@ export function PromptOptimizer() {
     setPresetId(null);
     setCompiled("");
     setCompiledMeta(null);
+    setCompiledChars(0);
     setCompileStatus("idle");
     setCompileError(null);
     setSaved(false);
   }
 
   function chooseProvider(nextProvider: TargetProvider) {
+    if (target?.provider !== nextProvider) abortCompileRun();
     setProvider(nextProvider);
     if (target?.provider !== nextProvider) seedTarget("");
   }
 
   function applyPreset(nextPresetId: string) {
     const preset = TARGET_PRESETS.find((p) => p.id === nextPresetId);
-    if (!preset) return;
-    setPresetId((current) => (current === nextPresetId ? null : nextPresetId));
-    if (target) setToggles({ ...target.toggleDefaults, ...preset.toggles });
+    if (!preset || !target) return;
+    const nextPresetIdOrNull = presetId === nextPresetId ? null : nextPresetId;
+    setPresetId(nextPresetIdOrNull);
+    setToggles(nextPresetIdOrNull ? { ...target.toggleDefaults, ...preset.toggles } : target.toggleDefaults);
     setSaved(false);
   }
 
@@ -188,14 +207,15 @@ export function PromptOptimizer() {
     setSaved(false);
     setCompiled("");
     setCompiledMeta(null);
+    setCompiledChars(0);
     setCompileError(null);
     setCompileStatus("streaming");
     setCompileElapsedMs(0);
     lastRunInput.current = input;
 
-    const startedAt = Date.now();
-    if (timerRef.current) clearInterval(timerRef.current);
-    timerRef.current = setInterval(() => setCompileElapsedMs(Date.now() - startedAt), 250);
+    abortCompileRun();
+    clearCompileTimer();
+    timerRef.current = setInterval(() => setCompileElapsedMs((elapsed) => elapsed + 250), 250);
     const ctrl = new AbortController();
     compileAbort.current = ctrl;
 
@@ -209,11 +229,13 @@ export function PromptOptimizer() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
       const payload = data as CompileResponse;
+      if (!isMounted.current || compileAbort.current !== ctrl) return;
       setCompiled(payload.compiled);
       setCompiledMeta(payload.target);
       setCompiledChars(payload.chars);
       setCompileStatus("done");
     } catch (e) {
+      if (!isMounted.current || compileAbort.current !== ctrl) return;
       if (e instanceof DOMException && e.name === "AbortError") {
         setCompileStatus("idle");
         return;
@@ -221,10 +243,9 @@ export function PromptOptimizer() {
       setCompileError(e instanceof Error ? e.message : "Something went wrong");
       setCompileStatus("error");
     } finally {
-      compileAbort.current = null;
-      if (timerRef.current) {
-        clearInterval(timerRef.current);
-        timerRef.current = null;
+      if (compileAbort.current === ctrl) {
+        compileAbort.current = null;
+        clearCompileTimer();
       }
     }
   }
@@ -249,11 +270,12 @@ export function PromptOptimizer() {
     }
   }
 
+  const compileRunning = compileStatus === "streaming";
+  const running = isRunning || compileRunning;
   const activeOutput = targetActive ? compiled : output;
   const activeStatus = targetActive ? compileStatus : status;
   const activeError = targetActive ? compileError : error;
-  const running = targetActive ? compileStatus === "streaming" : isRunning;
-  const secs = Math.round((targetActive ? compileElapsedMs : elapsedMs) / 1000);
+  const secs = Math.round((compileRunning ? compileElapsedMs : elapsedMs) / 1000);
   const outputLabel = targetActive
     ? `Compiled prompt${compiledChars ? ` (${formatChars(compiledChars)} chars)` : ""}`
     : "Optimized prompt";
@@ -303,9 +325,10 @@ export function PromptOptimizer() {
                 <button
                   key={p}
                   type="button"
+                  disabled={running}
                   aria-pressed={provider === p}
                   onClick={() => chooseProvider(p)}
-                  className={`rounded-md border px-3 py-1.5 text-sm transition-colors ${toggleClass(provider === p)}`}
+                  className={`rounded-md border px-3 py-1.5 text-sm transition-colors disabled:opacity-50 ${toggleClass(provider === p)}`}
                 >
                   {PROVIDER_LABELS[p]}
                 </button>
@@ -315,7 +338,11 @@ export function PromptOptimizer() {
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <div>
                 <label className="text-xs font-medium text-muted-foreground">Model</label>
-                <Select value={modelId || NO_MODEL} onValueChange={(value) => seedTarget(value === NO_MODEL ? "" : value)}>
+                <Select
+                  value={modelId || NO_MODEL}
+                  onValueChange={(value) => seedTarget(value === NO_MODEL ? "" : value)}
+                  disabled={running}
+                >
                   <SelectTrigger className="mt-1" aria-label="Target model">
                     <SelectValue placeholder="Choose a model" />
                   </SelectTrigger>
@@ -332,7 +359,7 @@ export function PromptOptimizer() {
 
               <div>
                 <label className="text-xs font-medium text-muted-foreground">Effort</label>
-                <Select value={effortId || NO_EFFORT} onValueChange={setEffortId} disabled={!target}>
+                <Select value={effortId || NO_EFFORT} onValueChange={setEffortId} disabled={!target || running}>
                   <SelectTrigger className="mt-1" aria-label="Target effort">
                     <SelectValue placeholder="Pick effort" />
                   </SelectTrigger>
@@ -353,7 +380,7 @@ export function PromptOptimizer() {
                 <button
                   key={preset.id}
                   type="button"
-                  disabled={!target}
+                  disabled={!target || running}
                   aria-label={target && !presetId && suggestedPresetId === preset.id ? `${preset.label} suggested` : preset.label}
                   aria-pressed={presetId === preset.id}
                   onClick={() => applyPreset(preset.id)}
@@ -376,7 +403,7 @@ export function PromptOptimizer() {
                   <button
                     key={toggle.id}
                     type="button"
-                    disabled={!target}
+                    disabled={!target || running}
                     aria-pressed={active}
                     title={toggle.description}
                     onClick={() => {
@@ -400,7 +427,14 @@ export function PromptOptimizer() {
                   {target.guidance[0]?.rule}
                   {compiledMeta && ` Last run: ${compiledMeta.label} / ${compiledMeta.effortLabel}.`}
                 </p>
-                <Button type="button" variant="ghost" size="sm" className="h-8 shrink-0 px-2" onClick={() => seedTarget("")}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 shrink-0 px-2"
+                  disabled={running}
+                  onClick={() => seedTarget("")}
+                >
                   <X className="mr-1 h-3.5 w-3.5" /> Clear
                 </Button>
               </div>
