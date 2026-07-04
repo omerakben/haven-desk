@@ -81,7 +81,9 @@ function toggleClass(active: boolean) {
 }
 
 function inferSuggestedPresetId(prompt: string): string | null {
-  const text = prompt.toLowerCase();
+  // The suggestion is a hint; scanning the first 5k chars is representative
+  // and keeps per-keystroke work flat on prompts up to the 80k cap.
+  const text = prompt.slice(0, 5_000).toLowerCase();
   if (!text.trim()) return null;
 
   // Coding keywords win first: everyday writing verbs (write/draft) show up in
@@ -277,12 +279,14 @@ export function PromptOptimizer() {
     setSaving(true);
     try {
       await savePrompt(originalInput, visibleOutput, targetActive ? "target-aware-optimizer" : "optimizer");
+      if (!isMounted.current) return;
       setSaved(true);
       toast.success("Saved to library");
     } catch (e) {
+      if (!isMounted.current) return;
       toast.error(e instanceof Error ? e.message : "Couldn't save");
     } finally {
-      setSaving(false);
+      if (isMounted.current) setSaving(false);
     }
   }
 
