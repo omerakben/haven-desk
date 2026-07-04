@@ -57,6 +57,8 @@ describe("compileTargetPrompt", () => {
 
     expect(mainTask).toBeGreaterThan(0);
     expect(constraints).toBeGreaterThan(mainTask);
+    expect(compiled).not.toContain("Target model:");
+    expect(compiled).not.toContain(model.label);
     expect(compiled.endsWith("Do not promise a refund until policy is checked.")).toBe(true);
   });
 
@@ -79,6 +81,7 @@ describe("compileTargetPrompt", () => {
     expect(compiled).toContain("## Instructions");
     expect(compiled).toContain("Use medium reasoning effort");
     expect(compiled).toContain("## Output format");
+    expect(compiled).not.toContain(model.label);
   });
 
   it("applies preset guidance and toggle effects", () => {

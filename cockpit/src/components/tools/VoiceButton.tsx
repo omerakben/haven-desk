@@ -63,7 +63,7 @@ export function VoiceButton({ onText }: { onText: (text: string) => void }) {
       aria-label={recording ? "Stop recording" : "Voice capture"}
       title={recording ? "Stop recording" : "Voice capture"}
       className={
-        "flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground " +
+        "flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground " +
         (recording ? "text-destructive" : "")
       }
     >

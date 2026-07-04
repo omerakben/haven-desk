@@ -1,6 +1,7 @@
 "use client";
 
-import { Copy, Download } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Copy, Download, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -21,8 +22,65 @@ export function AiOutput({
   label?: string;
   exportLabel?: string;
 }) {
+  const [manualCopyOpen, setManualCopyOpen] = useState(false);
+  const manualCopyRef = useRef<HTMLTextAreaElement | null>(null);
+
+  useEffect(() => {
+    if (!manualCopyOpen) return;
+    const id = window.requestAnimationFrame(() => {
+      manualCopyRef.current?.focus();
+      manualCopyRef.current?.select();
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, [manualCopyOpen, output]);
+
   if (!output && status !== "streaming") return null;
   const streaming = status === "streaming";
+
+  function copyWithHiddenTextarea() {
+    const textarea = document.createElement("textarea");
+    textarea.value = output;
+    textarea.setAttribute("readonly", "");
+    textarea.style.position = "fixed";
+    textarea.style.left = "-9999px";
+    document.body.appendChild(textarea);
+    textarea.select();
+    textarea.setSelectionRange(0, output.length);
+
+    try {
+      return document.execCommand("copy");
+    } catch {
+      return false;
+    } finally {
+      document.body.removeChild(textarea);
+    }
+  }
+
+  function showManualCopy() {
+    setManualCopyOpen(true);
+    toast.error("Copy failed. Raw text is selected below.");
+  }
+
+  function copyOutput() {
+    if (copyWithHiddenTextarea()) {
+      setManualCopyOpen(false);
+      toast.success("Copied");
+      return;
+    }
+
+    if (!navigator.clipboard?.writeText) {
+      showManualCopy();
+      return;
+    }
+
+    navigator.clipboard
+      .writeText(output)
+      .then(() => {
+        setManualCopyOpen(false);
+        toast.success("Copied");
+      })
+      .catch(showManualCopy);
+  }
 
   return (
     <Card className="mt-6 min-w-0 shadow-md">
@@ -39,8 +97,7 @@ export function AiOutput({
             size="sm"
             disabled={!output}
             onClick={() => {
-              navigator.clipboard.writeText(output);
-              toast.success("Copied");
+              void copyOutput();
             }}
           >
             <Copy className="mr-1 h-4 w-4" /> Copy
@@ -61,6 +118,32 @@ export function AiOutput({
           <Markdown>{output}</Markdown>
         ) : (
           <p className="text-sm text-muted-foreground">Thinking…</p>
+        )}
+        {manualCopyOpen && output && (
+          <div className="mt-4 rounded-md border border-border bg-muted/40 p-3">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <p className="text-xs font-medium text-muted-foreground">Manual copy</p>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 shrink-0"
+                aria-label="Close manual copy"
+                onClick={() => setManualCopyOpen(false)}
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+            <textarea
+              ref={manualCopyRef}
+              readOnly
+              aria-label={`${label} raw text`}
+              value={output}
+              rows={Math.min(8, Math.max(4, output.split("\n").length))}
+              className="min-h-28 w-full resize-y rounded-md border border-input bg-background px-3 py-2 font-mono text-xs text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+              onFocus={(e) => e.currentTarget.select()}
+            />
+          </div>
         )}
       </CardContent>
     </Card>

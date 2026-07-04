@@ -104,7 +104,6 @@ function compileAnthropic(
   resolved: ResolvedCompileOptions
 ): string {
   const intro = compact([
-    `Target model: ${target.label}`,
     resolved.effortDirective,
     reasoningCue("anthropic", resolved.toggles),
     progressCheck(resolved.toggles),
@@ -140,7 +139,6 @@ function compileGoogle(
 ): string {
   const limitations = section("Negative constraints:", envelope.limitations);
   const beforeTask = compact([
-    `Target model: ${target.label}`,
     resolved.effortDirective,
     reasoningCue("google", resolved.toggles),
     progressCheck(resolved.toggles),
@@ -160,10 +158,10 @@ function compileGoogle(
 
 function compileOpenAI(
   envelope: PromptEnvelope,
-  target: TargetModel,
+  _target: TargetModel,
   resolved: ResolvedCompileOptions
 ): string {
-  const role = `You are ${target.label}, helping complete the user's task accurately and directly.`;
+  const role = "You are a careful assistant helping complete the user's task accurately and directly.";
   const instructions = compact([
     resolved.effortDirective,
     reasoningCue("openai", resolved.toggles),

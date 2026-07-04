@@ -74,6 +74,23 @@ function toggleClass(active: boolean) {
     : "border-border bg-background text-muted-foreground hover:border-primary/40 hover:bg-accent/60";
 }
 
+function inferSuggestedPresetId(prompt: string): string | null {
+  const text = prompt.toLowerCase();
+  if (!text.trim()) return null;
+
+  if (/\b(email|reply|message|letter|draft|write|rewrite|tone|friendly|formal|newsletter|post|copy|summary)\b/.test(text)) {
+    return "writing";
+  }
+  if (/\b(code|bug|api|test|typescript|javascript|component|function|refactor|stack trace|schema|endpoint)\b/.test(text)) {
+    return "coding";
+  }
+  if (/\b(agent|workflow|multi-step|browser|research|debug|diagnose|validate|qa|plan|handoff|evidence)\b/.test(text)) {
+    return "agentic";
+  }
+
+  return null;
+}
+
 export function PromptOptimizer() {
   const [input, setInput] = useState("");
   const [advancedOpen, setAdvancedOpen] = useState(false);
@@ -97,6 +114,7 @@ export function PromptOptimizer() {
   const models = useMemo(() => getModelsForProvider(provider), [provider]);
   const target = modelId ? getTargetModel(modelId) : undefined;
   const targetActive = Boolean(target);
+  const suggestedPresetId = useMemo(() => inferSuggestedPresetId(input), [input]);
 
   const {
     output,
@@ -244,7 +262,7 @@ export function PromptOptimizer() {
     <div className="mx-auto w-full max-w-3xl">
       <h1 className="text-3xl font-semibold tracking-tight">Prompt Optimizer</h1>
       <p className="mt-1.5 text-[15px] text-muted-foreground">
-        Rewrite a rough prompt into a sharp one using local Gemma.
+        Use local Gemma to sharpen a prompt, or compile it for a specific target model.
       </p>
 
       <VoiceTextarea
@@ -335,6 +353,7 @@ export function PromptOptimizer() {
                   key={preset.id}
                   type="button"
                   disabled={!target}
+                  aria-label={target && !presetId && suggestedPresetId === preset.id ? `${preset.label} suggested` : preset.label}
                   aria-pressed={presetId === preset.id}
                   onClick={() => applyPreset(preset.id)}
                   className={`rounded-md border px-2.5 py-1 text-xs transition-colors disabled:opacity-50 ${toggleClass(
@@ -342,6 +361,9 @@ export function PromptOptimizer() {
                   )}`}
                 >
                   {preset.label}
+                  {target && !presetId && suggestedPresetId === preset.id && (
+                    <span className="ml-1 text-[10px] font-medium text-primary">Suggested</span>
+                  )}
                 </button>
               ))}
             </div>
