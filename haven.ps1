@@ -236,6 +236,20 @@ function Invoke-Doctor {
   }
 
   Write-Host ""
+  Write-Say "Privacy"
+  $composeContent = Get-Content -Raw -Path (Join-Path $PSScriptRoot "docker-compose.yml") -ErrorAction SilentlyContinue
+  if ($composeContent -and $composeContent.Contains("NEXT_TELEMETRY_DISABLED")) {
+    Write-Ok "Next.js telemetry disabled in compose"
+  } else {
+    Write-Bad "Next.js telemetry not disabled in compose" "add NEXT_TELEMETRY_DISABLED=1 to the cockpit environment in docker-compose.yml"
+  }
+  if ($composeContent -and $composeContent.Contains('HOST_BIND:-127.0.0.1')) {
+    Write-Ok "Web ports bind to this machine only (127.0.0.1)"
+  } else {
+    Write-Note "Web ports don't default to loopback-only binding" 'confirm the port mappings in docker-compose.yml use ${HOST_BIND:-127.0.0.1}'
+  }
+
+  Write-Host ""
   Write-Say "Surfaces"
   $h = Get-CockpitHealth
   if ($null -ne $h -and $h.ok) {

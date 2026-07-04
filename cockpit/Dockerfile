@@ -16,6 +16,10 @@ RUN npm ci
 FROM base AS build
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+# Next.js CLI telemetry is env-gated, not config-gated — set it before the
+# build runs so no anonymized usage ping ever leaves this image, matching the
+# local-first / no-third-party-logging rule.
+ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 
 # Voice capture (on-device STT) needs whisper.cpp's whisper-cli. Compiled from
@@ -42,6 +46,9 @@ RUN mkdir -p /out/bin /out/lib \
 
 FROM base AS run
 ENV NODE_ENV=production
+# Same telemetry gate as the build stage — `npm start` also runs a Next CLI
+# command, so this has to be set here too, not just at build time.
+ENV NEXT_TELEMETRY_DISABLED=1
 # ffmpeg decodes audio; libgomp1 is whisper-cli's OpenMP runtime dep.
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg libgomp1 \
  && rm -rf /var/lib/apt/lists/*

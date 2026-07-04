@@ -11,8 +11,11 @@ services:
     ports:
       # Dedicated host port (override with OWUI_PORT). Haven Desk runs all the
       # time, so it stays off the universal dev ports 3000/3001. The container
-      # still listens on 8080 internally.
-      - "${OWUI_PORT:-4142}:8080"
+      # still listens on 8080 internally. Bound to 127.0.0.1 by default so the
+      # surface is reachable only from this machine; set HOST_BIND=0.0.0.0
+      # before `./haven up` to share it on your LAN (see README's Privacy
+      # posture section — enable WEBUI_AUTH first).
+      - "${HOST_BIND:-127.0.0.1}:${OWUI_PORT:-4142}:8080"
     environment:
       - OLLAMA_BASE_URL=http://host.docker.internal:11434
       - WEBUI_AUTH=False          # single-user local; set True before sharing externally
@@ -34,9 +37,16 @@ services:
     ports:
       # Dedicated host port (override with COCKPIT_PORT). Container still
       # listens on 3000 internally — only the published host port moves.
-      - "${COCKPIT_PORT:-4141}:3000"
+      # Bound to 127.0.0.1 by default so the surface is reachable only from
+      # this machine; set HOST_BIND=0.0.0.0 before `./haven up` to share it on
+      # your LAN (see README's Privacy posture section — enable WEBUI_AUTH first).
+      - "${HOST_BIND:-127.0.0.1}:${COCKPIT_PORT:-4141}:3000"
     environment:
       - OLLAMA_BASE_URL=http://host.docker.internal:11434/v1
+      # Keep Next.js from phoning home — the local-first promise. The image
+      # already disables this at build/run time (Dockerfile); set here too so
+      # `docker compose config` and a plain override are both self-documenting.
+      - NEXT_TELEMETRY_DISABLED=1
       # Browser-facing Open WebUI URL (sidebar link + project deep-links).
       # Defaults to the dedicated host port; override if you remap OWUI_PORT.
       - NEXT_PUBLIC_OWUI_URL=${NEXT_PUBLIC_OWUI_URL:-http://localhost:${OWUI_PORT:-4142}}

@@ -191,6 +191,30 @@ Also there for you (same on Windows with `.\haven`):
 - **Data:** cockpit data (prompts, tasks, ideas, drafts, memory, and projects) in a SQLite volume;
   Open WebUI keeps its own data volume.
 
+## Privacy posture
+
+The "runs entirely on your machine" claim is backed by a few concrete, checkable
+things, not just a promise:
+
+- **No telemetry.** Next.js's own CLI telemetry is disabled in the cockpit
+  image (`NEXT_TELEMETRY_DISABLED=1`, both build and run stage) and Open
+  WebUI's phone-home analytics are disabled in `docker-compose.yml`
+  (`ANONYMIZED_TELEMETRY`, `DO_NOT_TRACK`, `SCARF_NO_ANALYTICS`).
+- **A model-engine allowlist.** The cockpit only ever talks to Ollama at a
+  host on an allowlist — loopback (`localhost` / `127.0.0.1` / `::1`) or the
+  Docker host bridge (`host.docker.internal`) — enforced by
+  `isLocalEngineUrl` (`cockpit/src/lib/engineUrl.ts`) wherever a base URL is
+  configurable (Settings, Open WebUI sync).
+- **Ports bound to this machine by default.** Both compose ports
+  (`COCKPIT_PORT`, `OWUI_PORT`) bind to `127.0.0.1`, not all interfaces — so
+  nothing on your network can reach the cockpit or Open WebUI unless you ask
+  for it.
+- **`HOST_BIND=0.0.0.0` is the explicit LAN opt-in.** Set it before `./haven up`
+  (or `.\haven.ps1 up`) to publish both ports on all interfaces. Do this only
+  after enabling `WEBUI_AUTH=True` on Open WebUI (see
+  [Notes for sharing](#notes-for-sharing) below) — the default `WEBUI_AUTH=False`
+  is fine for single-user localhost use, not for a shared network.
+
 ## Roadmap (next phases)
 
 - **Phase 2 (done):** prompt library + variable templates · email writer · brainstorming. (Open WebUI prompt sync still to come.)
@@ -240,7 +264,12 @@ Needs Node **22+**. First time only, create `cockpit/.env`:
 ```
 DATABASE_URL="file:./dev.db"
 OLLAMA_BASE_URL="http://localhost:11434/v1"
+NEXT_TELEMETRY_DISABLED=1
 ```
+
+`NEXT_TELEMETRY_DISABLED=1` turns off the Next.js CLI's own anonymized usage
+ping for `npm run dev` (Next's telemetry is env-gated, not `next.config.mjs`-gated)
+— the Docker image already sets it, so this only matters for local dev.
 
 ```bash
 cd cockpit

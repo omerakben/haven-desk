@@ -6,7 +6,9 @@
 const ALLOWED_ENGINE_HOSTS = new Set([
   "localhost",
   "127.0.0.1",
-  "0.0.0.0",
+  // "0.0.0.0" is deliberately NOT allowed: it's "this host" on POSIX but an
+  // invalid destination on Windows, no shipped default uses it, and allowing
+  // it broadens the gate for no consumer.
   "::1",
   "host.docker.internal",
 ]);

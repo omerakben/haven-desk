@@ -135,6 +135,19 @@ cmd_doctor() {
   fi
 
   echo
+  say "Privacy"
+  if grep -q "NEXT_TELEMETRY_DISABLED" docker-compose.yml 2>/dev/null; then
+    ok "Next.js telemetry disabled in compose"
+  else
+    bad "Next.js telemetry not disabled in compose" "add NEXT_TELEMETRY_DISABLED=1 to the cockpit environment in docker-compose.yml"
+  fi
+  if grep -q 'HOST_BIND:-127.0.0.1' docker-compose.yml 2>/dev/null; then
+    ok "Web ports bind to this machine only (127.0.0.1)"
+  else
+    note "Web ports don't default to loopback-only binding" "confirm the port mappings in docker-compose.yml use \${HOST_BIND:-127.0.0.1}"
+  fi
+
+  echo
   say "Surfaces"
   local h
   h=$(cockpit_health)
