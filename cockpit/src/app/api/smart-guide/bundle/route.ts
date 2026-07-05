@@ -1,5 +1,11 @@
 import { prisma } from "@/lib/db";
-import { composeFrontierBundle, countWords, findSensitiveSpans } from "@/lib/smartGuide";
+import {
+  composeFrontierBundle,
+  countWords,
+  dedupeSpans,
+  findLockedOverlaps,
+  findSensitiveSpans,
+} from "@/lib/smartGuide";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -49,7 +55,21 @@ export async function POST(req: Request) {
 
   const bundle = composeFrontierBundle({ task: t, facts });
   const includedFactCount = facts.length;
-  const sensitiveSpans = findSensitiveSpans(t);
+  // Locked-fact laundering check: memory-injected local drafts can carry a
+  // neverShare fact's content verbatim into the task text (the injection path
+  // is deliberately vault-blind), so overlaps get flagged for review right
+  // next to the email/phone/card/SSN highlights. Deterministic, best-effort.
+  const lockedValues = await prisma.memoryFact
+    .findMany({
+      where: { neverShare: true, deletedAt: null, status: "active" },
+      select: { value: true },
+    })
+    .then((rows) => rows.map((r) => r.value))
+    .catch(() => [] as string[]);
+  const sensitiveSpans = dedupeSpans([
+    ...findSensitiveSpans(t),
+    ...findLockedOverlaps(t, lockedValues),
+  ]);
 
   // No `handoff` key: a debounced preview render. Never persists anything.
   if (!handoff) {

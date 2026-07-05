@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { AiOutput } from "@/components/tools/AiOutput";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { StarterChips } from "@/components/StarterChips";
-import { ResultSaveActions } from "@/components/tools/ResultSaveActions";
+import { ResultBar } from "@/components/tools/ResultBar";
 import { EditHintButton } from "@/components/EditHintButton";
 import {
   QUICK_ACTIONS,
@@ -304,7 +304,13 @@ export function QuickActions({ initialActionId }: { initialActionId: string | nu
               </button>
             ))}
           </div>
-          <ResultSaveActions text={output} action={active} />
+          <ResultBar
+            text={output}
+            surface="quick-actions"
+            sourceLabel={active.title}
+            noteTitleFallback={active.title}
+            quickActionCategory={active.category}
+          />
         </>
       )}
     </div>

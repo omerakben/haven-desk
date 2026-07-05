@@ -4,11 +4,11 @@ import { useRef, useState, type ChangeEvent, type ClipboardEvent, type DragEvent
 import { Upload, Square } from "lucide-react";
 import { toast } from "sonner";
 
+import { ResultBar } from "@/components/tools/ResultBar";
 import { useAiTool } from "@/hooks/useAiTool";
 import { useIsMac } from "@/hooks/useIsMac";
 import { AiOutput } from "@/components/tools/AiOutput";
 import { RefineRow } from "@/components/tools/RefineRow";
-import { ExtractTasksButton } from "@/components/tools/ExtractTasksButton";
 import { StarterChips } from "@/components/StarterChips";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -21,8 +21,6 @@ export default function ImagePage() {
   const [image, setImage] = useState<string | null>(null);
   const [prompt, setPrompt] = useState("");
   const [over, setOver] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
 
   const { output, status, error, isRunning, elapsedMs, run, refine, stop } = useAiTool({
     endpoint: "/api/vision",
@@ -40,7 +38,6 @@ export default function ImagePage() {
     const reader = new FileReader();
     reader.onload = () => {
       setImage(typeof reader.result === "string" ? reader.result : null);
-      setSaved(false);
     };
     reader.readAsDataURL(file);
   }
@@ -75,40 +72,8 @@ export default function ImagePage() {
       toast.error("Attach an image first");
       return;
     }
-    setSaved(false);
     lastRun.current = { image, prompt };
     await run("");
-  }
-
-  // Keep the answer: image + response become an Idea (like quick-capture).
-  async function saveAsNote() {
-    if (!output || !lastRun.current) return;
-    setSaving(true);
-    try {
-      const snap = lastRun.current;
-      const res = await fetch("/api/ideas", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title: snap.prompt.trim().slice(0, 80) || "Image note",
-          topic: snap.prompt.trim() || "image capture",
-          content: output,
-          image: snap.image,
-        }),
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || "Couldn't save.");
-      }
-      setSaved(true);
-      toast.success("Saved as a note", {
-        action: { label: "Open", onClick: () => { window.location.href = "/tools/notes"; } },
-      });
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Couldn't save.");
-    } finally {
-      setSaving(false);
-    }
   }
 
   return (
@@ -188,20 +153,27 @@ export default function ImagePage() {
 
       {output && status === "done" && (
         <RefineRow
-          onRefine={(instruction) => {
-            setSaved(false);
-            refine(instruction);
-          }}
+          onRefine={(instruction) => refine(instruction)}
           busy={isRunning}
         />
       )}
       {output && status === "done" && (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" className="h-8 px-2 text-xs" onClick={saveAsNote} disabled={saving || saved}>
-            {saved ? "Saved ✓" : saving ? "Saving…" : "Save as note"}
-          </Button>
-          <ExtractTasksButton text={output} label="Turn into tasks" />
-        </div>
+        <ResultBar
+          text={output}
+          surface="image"
+          sourceLabel="Image answer"
+          ideaBody={(snapshot) => {
+            // Keep the shipped behavior: the image itself rides along with the
+            // note (like quick-capture), plus the question as title/topic.
+            const snap = lastRun.current;
+            return {
+              title: snap?.prompt.trim().slice(0, 80) || "Image note",
+              topic: snap?.prompt.trim() || "image capture",
+              content: snapshot,
+              ...(snap?.image ? { image: snap.image } : {}),
+            };
+          }}
+        />
       )}
     </div>
   );

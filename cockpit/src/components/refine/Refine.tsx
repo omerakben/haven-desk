@@ -1,18 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Send, Square, RotateCcw, StickyNote, Check } from "lucide-react";
+import { Send, Square, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Markdown } from "@/components/Markdown";
-import { ExtractTasksButton } from "@/components/tools/ExtractTasksButton";
+import { ResultBar } from "@/components/tools/ResultBar";
 import { StarterChips } from "@/components/StarterChips";
 import { useRefineChat } from "@/hooks/useRefineChat";
 import { REFINE_MODES, DEFAULT_MODE, type RefineModeId } from "@/lib/refine";
 import { REFINE_TARGET, INBOX_FIELD, builtinStartersFor } from "@/lib/quickActions";
-import { deriveNoteTitle } from "@/lib/resultTitle";
 import { cn } from "@/lib/utils";
 
 // Clicking a lens mid-discussion sends this as the next turn, so switching lens
@@ -24,49 +23,6 @@ const LENS_TURN: Record<RefineModeId, string> = {
   critique: "Critique the idea as it stands now.",
   sharpen: "Sharpen this into a clear, usable brief.",
 };
-
-// Save one assistant answer as a note (an Idea), verbatim — no model re-run.
-function SaveAnswer({ text }: { text: string }) {
-  const [saved, setSaved] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const busy = useRef(false);
-
-  async function save() {
-    const snapshot = text;
-    if (!snapshot.trim() || saved || busy.current) return;
-    busy.current = true;
-    setSaving(true);
-    try {
-      const res = await fetch("/api/ideas", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: deriveNoteTitle(snapshot, "Refined idea"), content: snapshot }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || "Couldn't save");
-      setSaved(true);
-      toast.success("Saved as a note", {
-        action: { label: "Open", onClick: () => (window.location.href = "/tools/notes") },
-      });
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Couldn't save");
-    } finally {
-      busy.current = false;
-      setSaving(false);
-    }
-  }
-
-  return (
-    <div className="mt-3 flex flex-wrap items-center gap-2">
-      <span className="text-xs text-muted-foreground">Save it:</span>
-      <Button variant="outline" size="sm" className="h-8 px-2 text-xs" onClick={save} disabled={saving || saved}>
-        {saved ? <Check className="mr-1 h-3.5 w-3.5" /> : <StickyNote className="mr-1 h-3.5 w-3.5" />}
-        {saved ? "Saved" : "Save as note"}
-      </Button>
-      <ExtractTasksButton text={text} label="Turn into tasks" />
-    </div>
-  );
-}
 
 export function Refine() {
   const [mode, setMode] = useState<RefineModeId>(DEFAULT_MODE);
@@ -152,7 +108,14 @@ export function Refine() {
                 ) : streaming && i === messages.length - 1 ? (
                   <span className="text-muted-foreground">Thinking… {secs}s</span>
                 ) : null}
-                {m.content && i === lastAssistant && !streaming && <SaveAnswer text={m.content} />}
+                {m.content && i === lastAssistant && !streaming && (
+                  <ResultBar
+                    text={m.content}
+                    surface="refine"
+                    sourceLabel="Refine"
+                    noteTitleFallback="Refined idea"
+                  />
+                )}
               </div>
             ),
           )}

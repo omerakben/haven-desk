@@ -83,10 +83,6 @@ describe("quickActions", () => {
     expect(() => buildMessages(a, bad)).not.toThrow();
   });
 
-  it("canSaveTasks is set on exactly the list/plan actions", () => {
-    const flagged = QUICK_ACTIONS.filter((a) => a.canSaveTasks).map((a) => a.id).sort();
-    expect(flagged).toEqual(["find-action-items", "notes-to-list", "plan-week", "study-plan"]);
-  });
 
   it("buildMessages starts with a system message and embeds the inputs in the final user turn", () => {
     // Spec-agnostic: holds whether or not the action carries an engineered spec

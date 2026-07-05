@@ -13,6 +13,7 @@ import { StarterChips } from "@/components/StarterChips";
 import { EMAIL_TARGET, INBOX_FIELD, builtinStartersFor } from "@/lib/quickActions";
 import { ContextUsed } from "@/components/tools/ContextUsed";
 import { Button } from "@/components/ui/button";
+import { ResultBar } from "@/components/tools/ResultBar";
 import { VoiceTextarea } from "@/components/tools/VoiceTextarea";
 import { Label } from "@/components/ui/label";
 import { EditHintButton } from "@/components/EditHintButton";
@@ -214,10 +215,13 @@ export function EmailWriter() {
         </div>
       )}
       {output && status === "done" && (
-        <div className="mt-3">
+        <div className="mt-3 flex flex-wrap items-center gap-3">
           <Button variant="outline" onClick={saveDraft} disabled={saving || saved}>
             {saved ? "Saved ✓" : saving ? "Saving…" : "Save draft"}
           </Button>
+          {/* Native Save draft owns persistence; the bar adds only the
+              Smart Guide escalation here (renders nothing when it's off). */}
+          <ResultBar text={output} surface="email-writer" sourceLabel="Email Writer" className="flex flex-wrap items-center gap-2" />
         </div>
       )}
       {output && status === "done" && <ContextUsed query={brief} />}
