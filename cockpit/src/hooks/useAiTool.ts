@@ -2,12 +2,21 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ERROR_SENTINEL } from "@/lib/ai/sentinel";
+import {
+  beginEngineRun,
+  endEngineRun,
+  markEngineFirstToken,
+  type EngineRunKind,
+} from "@/lib/engineActivity";
 
 export type AiToolStatus = "idle" | "streaming" | "done" | "error";
 
 export type UseAiToolOptions = {
   endpoint: string;
   buildBody: (input: string, extra?: Record<string, unknown>) => unknown;
+  /** Which configured model the endpoint runs (for the Engine chip's per-role
+   *  residency attribution). Defaults to the chat model. */
+  engineKind?: EngineRunKind;
 };
 
 export type UseAiToolReturn = {
@@ -30,7 +39,7 @@ export type UseAiToolReturn = {
   restore: (value: string) => void;
 };
 
-export function useAiTool({ endpoint, buildBody }: UseAiToolOptions): UseAiToolReturn {
+export function useAiTool({ endpoint, buildBody, engineKind }: UseAiToolOptions): UseAiToolReturn {
   const [output, setOutput] = useState("");
   const [status, setStatus] = useState<AiToolStatus>("idle");
   const [error, setError] = useState<string | null>(null);
@@ -61,6 +70,9 @@ export function useAiTool({ endpoint, buildBody }: UseAiToolOptions): UseAiToolR
     timerRef.current = setInterval(() => setElapsedMs(Date.now() - startedAt), 250);
     const ctrl = new AbortController();
     abortRef.current = ctrl;
+    // Same epoch as the local timer, so the Engine chip and the per-tool
+    // "Running… 12s" text render the same integer.
+    const runId = beginEngineRun(startedAt, engineKind);
     try {
       const res = await fetch(url, {
         method: "POST",
@@ -87,6 +99,7 @@ export function useAiTool({ endpoint, buildBody }: UseAiToolOptions): UseAiToolR
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
+        markEngineFirstToken(runId);
         acc += decoder.decode(value, { stream: true });
         // The server may inject an in-band error after partial output.
         if (acc.includes(ERROR_SENTINEL)) {
@@ -107,13 +120,14 @@ export function useAiTool({ endpoint, buildBody }: UseAiToolOptions): UseAiToolR
       setStatus("error");
       return false;
     } finally {
+      endEngineRun(runId);
       abortRef.current = null;
       if (timerRef.current) {
         clearInterval(timerRef.current);
         timerRef.current = null;
       }
     }
-  }, []);
+  }, [engineKind]);
 
   const run = useCallback(
     (input: string, extra?: Record<string, unknown>): Promise<boolean> =>

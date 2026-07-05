@@ -1,7 +1,25 @@
 import { getEffectiveConfig } from "@/lib/config";
+import { ENGINE_DOWN_FIX, modelMissingFix } from "@/lib/engineStatus";
 
 export type Health =
-  | { ok: true; model: string; baseUrl: string }
+  | {
+      ok: true;
+      model: string;
+      baseUrl: string;
+      /**
+       * Whether `model` is resident in engine memory right now (from the
+       * /api/health route's /api/ps probe). Absent when the probe is skipped
+       * or fails — consumers must treat undefined as "don't know".
+       */
+      loaded?: boolean;
+      /**
+       * Per-role residency: which of the configured chat/qa/vision models are
+       * in engine memory. Lets the chip attribute a QA run on a cold 12B
+       * qaModel to "Warming up" while the default chat model sits resident.
+       * qa falls back to the chat model when no qaModel override is set.
+       */
+      residency?: { chat: boolean; qa: boolean; vision: boolean };
+    }
   | {
       ok: false;
       reason: "ollama_down" | "model_missing";
@@ -11,8 +29,15 @@ export type Health =
     };
 
 /** Strip the trailing /v1 from the OpenAI-compatible base to reach native Ollama. */
-function nativeRoot(baseUrl: string) {
+export function nativeRoot(baseUrl: string) {
   return baseUrl.replace(/\/v1\/?$/, "");
+}
+
+/** Does an Ollama tag list contain `model`, treating ":latest" as optional? */
+export function modelInList(names: string[], model: string): boolean {
+  return names.some(
+    (n) => n === model || n === `${model}:latest` || n.replace(/:latest$/, "") === model
+  );
 }
 
 /**
@@ -38,10 +63,9 @@ export async function checkHealth(modelOverride?: string): Promise<Health> {
     const names: string[] = (data?.models ?? []).map(
       (m: { name?: string; model?: string }) => m.name ?? m.model ?? ""
     );
-    const pulled = names.some(
-      (n) => n === model || n === `${model}:latest` || n.replace(/:latest$/, "") === model
-    );
-    return pulled ? { ok: true, model, baseUrl } : { ok: false, reason: "model_missing", model, baseUrl };
+    return modelInList(names, model)
+      ? { ok: true, model, baseUrl }
+      : { ok: false, reason: "model_missing", model, baseUrl };
   } catch (e) {
     return {
       ok: false,
@@ -58,8 +82,6 @@ export async function assertOllamaReady(modelOverride?: string): Promise<Respons
   const h = await checkHealth(modelOverride);
   if (h.ok) return null;
   const msg =
-    h.reason === "ollama_down"
-      ? "Ollama isn't running. Start the Ollama app (macOS: open -a Ollama · Windows: launch Ollama from the Start menu) and try again."
-      : `Model "${h.model}" isn't pulled. Run: ollama pull ${h.model}`;
+    h.reason === "ollama_down" ? `${ENGINE_DOWN_FIX} and try again.` : modelMissingFix(h.model);
   return Response.json({ error: msg, reason: h.reason }, { status: 503 });
 }

@@ -12,7 +12,14 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
  * — focus trap, scroll lock, aria-modal, Esc, and focus-return come for free.
  * The content itself is server-rendered and passed in.
  */
-export function MobileSidebar({ children }: { children: React.ReactNode }) {
+export function MobileSidebar({
+  children,
+  statusSlot,
+}: {
+  children: React.ReactNode;
+  /** Right-aligned top-bar slot (the Engine chip) — visible without opening the drawer. */
+  statusSlot?: React.ReactNode;
+}) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -25,6 +32,7 @@ export function MobileSidebar({ children }: { children: React.ReactNode }) {
           <ShieldCheck className="h-[18px] w-[18px] text-muted-foreground" />
           Haven Desk
         </span>
+        {statusSlot ? <div className="ml-auto min-w-0 pr-1">{statusSlot}</div> : null}
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>

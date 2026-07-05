@@ -14,6 +14,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { DraftTaskReview, type ReviewRow } from "@/components/tasks/DraftTaskReview";
+import { trackEngineCall } from "@/lib/engineActivity";
 import type { DraftTask } from "@/lib/meetingNotes";
 
 /**
@@ -49,11 +50,15 @@ export function ExtractTasksButton({
     busyRef.current = true;
     setExtracting(true);
     try {
-      const res = await fetch("/api/result-tasks", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: snapshot }),
-      });
+      // Extraction is a model call (10s+ on a cold model) — narrate it on the
+      // Engine chip. The create branch below stays unwrapped (DB-only, fast).
+      const res = await trackEngineCall(
+        fetch("/api/result-tasks", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: snapshot }),
+        })
+      );
       const data = (await res.json().catch(() => ({}))) as { tasks?: DraftTask[]; dropped?: number; error?: string };
       if (!res.ok) throw new Error(data.error || "Couldn't read that");
       const tasks = data.tasks ?? [];

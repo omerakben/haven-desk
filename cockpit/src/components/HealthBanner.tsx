@@ -1,25 +1,21 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
-import { toast } from "sonner";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { ENGINE_DOWN_FIX, modelMissingFix } from "@/lib/engineStatus";
+import type { Health } from "@/lib/health";
+import { useEngineHealth } from "@/hooks/useEngineHealth";
 
-export type Health =
-  | { ok: true; model: string; baseUrl: string }
-  | {
-      ok: false;
-      reason: "ollama_down" | "model_missing";
-      model: string;
-      baseUrl: string;
-      detail?: string;
-    };
+export type { Health } from "@/lib/health";
 
 /**
  * Shows a banner when the local engine is unavailable (Ollama down or the
- * model not pulled). Polls /api/health. Pass `initial` from a server component
- * to avoid a first-render flash; pass `showWhenOk` to also confirm readiness.
+ * model not pulled). Health comes from the shared useEngineHealth store (one
+ * poller per page, shared with the Engine chip); the "Engine reconnected"
+ * toast lives in that store too, so it fires once app-wide. Pass `initial`
+ * from a server component to avoid a first-render flash; pass `showWhenOk`
+ * to also confirm readiness.
  */
 export function HealthBanner({
   initial,
@@ -28,31 +24,8 @@ export function HealthBanner({
   initial?: Health;
   showWhenOk?: boolean;
 }) {
-  const [health, setHealth] = useState<Health | null>(initial ?? null);
-  const wasDownRef = useRef(initial ? !initial.ok : false);
-
-  useEffect(() => {
-    let active = true;
-    const load = async () => {
-      try {
-        const res = await fetch("/api/health", { cache: "no-store" });
-        const data = (await res.json()) as Health;
-        if (!active) return;
-        setHealth(data);
-        // The poll auto-recovers; confirm the moment the engine comes back.
-        if (data.ok && wasDownRef.current) toast.success("Engine reconnected");
-        wasDownRef.current = !data.ok;
-      } catch {
-        /* leave the last known state */
-      }
-    };
-    if (!initial) load();
-    const id = setInterval(load, 15000);
-    return () => {
-      active = false;
-      clearInterval(id);
-    };
-  }, [initial]);
+  const polled = useEngineHealth();
+  const health = polled ?? initial ?? null;
 
   if (!health) return null;
 
@@ -76,8 +49,8 @@ export function HealthBanner({
       <AlertTitle>{isDown ? "Engine offline" : "Model not pulled"}</AlertTitle>
       <AlertDescription>
         {isDown
-          ? "Ollama isn't running. Start the Ollama app (macOS: open -a Ollama · Windows: Start menu) — this clears automatically once it's back."
-          : `The model "${health.model}" isn't pulled yet. Run: ollama pull ${health.model} — this clears once it's ready.`}
+          ? `${ENGINE_DOWN_FIX} — this clears automatically once it's back.`
+          : `${modelMissingFix(health.model)} — this clears once it's ready.`}
       </AlertDescription>
     </Alert>
   );
