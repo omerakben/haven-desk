@@ -85,6 +85,7 @@ test.describe("starters", () => {
   });
 
   test("inbox starter fills the textarea", async ({ page }) => {
+    let quickAddCalls = 0;
     await page.route("**/api/starters**", (route) =>
       route.fulfill(
         fulfill({
@@ -94,10 +95,76 @@ test.describe("starters", () => {
         }),
       ),
     );
+    await page.route("**/api/quick-add", (route) => {
+      quickAddCalls += 1;
+      return route.fulfill(
+        fulfill({ kind: "task", id: "t9", title: "Call the printer", href: "/tools/tasks", deleteUrl: "/api/tasks/t9" }),
+      );
+    });
     await page.goto("/tools/inbox");
     const chip = page.getByRole("button", { name: "A list of to-dos", exact: true });
     await expect(chip).toBeVisible();
     await chip.click();
     await expect(page.getByPlaceholder(/Paste a note/)).toHaveValue(/call the printer/);
+    expect(quickAddCalls).toBe(0);
+  });
+
+  test("inbox filing keeps an open and undo result on the page", async ({ page }) => {
+    let deleted = false;
+    await page.route("**/api/starters**", (route) =>
+      route.fulfill(
+        fulfill({
+          starters: [
+            { id: "i1", target: "inbox", label: "A list of to-dos", inputs: { text: "call the printer, send the quote" }, builtin: true, order: 0 },
+          ],
+        }),
+      ),
+    );
+    await page.route("**/api/quick-add", (route) =>
+      route.fulfill(
+        fulfill({ kind: "task", id: "t9", title: "Call the printer", href: "/tools/tasks", deleteUrl: "/api/tasks/t9" }),
+      ),
+    );
+    await page.route("**/api/tasks/t9", (route) => {
+      deleted = true;
+      return route.fulfill(fulfill({ ok: true }));
+    });
+
+    await page.goto("/tools/inbox");
+    await page.getByRole("button", { name: "A list of to-dos", exact: true }).click();
+    await page.getByRole("button", { name: "File it" }).click();
+
+    const result = page.getByTestId("inbox-last-filed");
+    await expect(result).toContainText("Filed as task: Call the printer");
+    await expect(page.getByPlaceholder(/Paste a note/)).toHaveValue("");
+    await expect(page.getByRole("button", { name: "File it" })).toBeDisabled();
+
+    await result.getByRole("button", { name: "Undo" }).click();
+    expect(deleted).toBe(true);
+    await expect(result).toHaveCount(0);
+  });
+
+  test("inbox filed result opens its destination", async ({ page }) => {
+    await page.route("**/api/starters**", (route) =>
+      route.fulfill(
+        fulfill({
+          starters: [
+            { id: "i1", target: "inbox", label: "A list of to-dos", inputs: { text: "call the printer, send the quote" }, builtin: true, order: 0 },
+          ],
+        }),
+      ),
+    );
+    await page.route("**/api/quick-add", (route) =>
+      route.fulfill(
+        fulfill({ kind: "task", id: "t9", title: "Call the printer", href: "/tools/tasks", deleteUrl: "/api/tasks/t9" }),
+      ),
+    );
+
+    await page.goto("/tools/inbox");
+    await page.getByRole("button", { name: "A list of to-dos", exact: true }).click();
+    await page.getByRole("button", { name: "File it" }).click();
+    await page.getByTestId("inbox-last-filed").getByRole("button", { name: "Open" }).click();
+
+    await expect(page).toHaveURL(/\/tools\/tasks$/);
   });
 });

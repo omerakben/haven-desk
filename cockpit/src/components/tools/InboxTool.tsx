@@ -16,6 +16,13 @@ const isGherkin = (t: string) => /^\s*(Feature|Scenario|Scenario Outline|Example
 
 type LintIssue = { severity: "ERROR" | "WARN"; line: number; message: string };
 type LintResult = { issues: LintIssue[]; summary: { errors: number; warnings: number; scenarios: number }; ok: boolean };
+type FiledResult = {
+  kind: "task" | "fact" | "idea";
+  title: string;
+  href: string;
+  deleteUrl: string;
+  pending?: boolean;
+};
 
 /**
  * One capture surface: drop a text/.feature/.md file or paste a blob, and route
@@ -29,6 +36,7 @@ export function InboxTool() {
   const [busy, setBusy] = useState(false);
   const [over, setOver] = useState(false);
   const [lint, setLint] = useState<LintResult | null>(null);
+  const [lastFiled, setLastFiled] = useState<FiledResult | null>(null);
 
   async function onDrop(e: React.DragEvent) {
     e.preventDefault();
@@ -41,6 +49,7 @@ export function InboxTool() {
     }
     setText(await file.text());
     setLint(null);
+    setLastFiled(null);
     toast.success(`Loaded ${file.name}`);
   }
 
@@ -69,6 +78,18 @@ export function InboxTool() {
     router.push("/tools/gherkin-lint");
   }
 
+  async function undoFiled(result: FiledResult) {
+    try {
+      const res = await fetch(result.deleteUrl, { method: "DELETE" });
+      if (!res.ok && res.status !== 404) throw new Error("Undo failed");
+      setLastFiled((current) => (current?.deleteUrl === result.deleteUrl ? null : current));
+      toast.success("Removed filed item");
+      router.refresh();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Undo failed");
+    }
+  }
+
   async function fileIt() {
     if (!text.trim()) return;
     setBusy(true);
@@ -80,14 +101,16 @@ export function InboxTool() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed");
+      const filed = data as FiledResult;
       const label = data.pending
         ? `Fact queued for review: ${data.title}`
         : `Filed as ${data.kind}: ${data.title}`;
       toast.success(label, {
-        action: { label: "Undo", onClick: () => void fetch(data.deleteUrl, { method: "DELETE" }) },
+        action: { label: "Open", onClick: () => router.push(filed.href) },
+        cancel: { label: "Undo", onClick: () => void undoFiled(filed) },
       });
+      setLastFiled(filed);
       setText("");
-      router.refresh();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Failed");
     } finally {
@@ -110,6 +133,7 @@ export function InboxTool() {
         onPick={(inputs) => {
           setText(inputs[INBOX_FIELD] ?? "");
           setLint(null);
+          setLastFiled(null);
         }}
         editFields={[{ name: INBOX_FIELD, label: "Text", type: "textarea" }]}
         headline="Start from a saved snippet — tap to fill:"
@@ -158,6 +182,26 @@ export function InboxTool() {
           </Button>
         )}
       </div>
+
+      {lastFiled && (
+        <div
+          data-testid="inbox-last-filed"
+          className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-card px-3 py-2 text-sm shadow-sm"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="font-medium">
+              {lastFiled.pending ? "Fact queued for review" : `Filed as ${lastFiled.kind}`}:
+            </span>{" "}
+            <span className="text-muted-foreground">{lastFiled.title}</span>
+          </span>
+          <Button size="sm" variant="outline" className="h-8" onClick={() => router.push(lastFiled.href)}>
+            Open
+          </Button>
+          <Button size="sm" variant="ghost" className="h-8" onClick={() => void undoFiled(lastFiled)}>
+            Undo
+          </Button>
+        </div>
+      )}
 
       {lint && (
         <div className="mt-4">
