@@ -33,7 +33,17 @@ describe("harness registry", () => {
       expect(d.blurb.length, d.id).toBeGreaterThan(20);
       expect(d.questions.length, d.id).toBeGreaterThanOrEqual(2);
       expect(d.signals.length, d.id).toBeGreaterThanOrEqual(3);
+      expect(d.weakSignals.length, d.id).toBeGreaterThanOrEqual(2);
       expect(d.sources.length, d.id).toBeGreaterThanOrEqual(1);
+    }
+  });
+
+  it("no signal appears in both tiers of the same dimension", () => {
+    for (const d of HARNESS_DIMENSIONS) {
+      const strong = new Set(d.signals);
+      for (const w of d.weakSignals) {
+        expect(strong.has(w), `${d.id}: ${w} is both strong and weak`).toBe(false);
+      }
     }
   });
 
@@ -60,7 +70,7 @@ describe("harness registry", () => {
     // Tripwire for future signals that can never fire (e.g. a leading non-word
     // char would break the \b prefix in signalToRegex).
     for (const d of HARNESS_DIMENSIONS) {
-      for (const s of [d.title, ...d.signals]) {
+      for (const s of [d.title, ...d.signals, ...d.weakSignals]) {
         const literal = s.endsWith("*") ? s.slice(0, -1) + "x" : s;
         expect(signalToRegex(s).test(`design doc: ${literal} matters here`), `dead signal ${s} (${d.id})`).toBe(
           true
@@ -146,25 +156,119 @@ describe("reviewHarness", () => {
   });
 
   it("generic business prose with zero harness content cannot pass the core gate", () => {
-    // Adversarial-review regression: an earlier signal set let this class of
-    // text hit 6/6 core via single common words (capability, policy,
-    // validated, summarize, version control).
-    const generic =
+    // Adversarial-review regression, round 2 (tiered signals): one common
+    // English word per dimension is a mention, not a design — it must not
+    // cover a core dimension. Each fixture below scored 5-6/6 core under the
+    // flat signal set via exactly one generic word per dimension.
+    const fixtures = [
+      // capability, policy, validated, summarize, version control
       "Our mobile app lets users summarize their notes. The subscription is " +
-      "validated at checkout per our refund policy, and releases follow " +
-      "version control best practices across the team.";
-    const r = reviewHarness(generic);
-    expect(r.ok).toBe(false);
-    expect(r.summary.coreCovered).toBe(0);
+        "validated at checkout per our refund policy, and releases follow " +
+        "version control best practices across the team.",
+      // compact, resume, shell, verification, approval, budget
+      "Our compact pricing page lets customers resume a paused subscription " +
+        "after email verification. Manager approval is required for refunds " +
+        "over budget, and the mobile shell caches product images.",
+      // bash+repo hit tool-surface and retries+timeout hit stopping, but the
+      // other four core dimensions each have at most one weak mention
+      "Deploy runbook: the release is driven by a bash script in the repo. It " +
+        "retries the upload on timeout and resumes interrupted transfers. " +
+        "Production deploys require manager approval in the pipeline. We " +
+        "stopped doing Friday releases after the Q3 incident. The database " +
+        "compaction job runs weekly, and the badge system is still in " +
+        "verification with IT. Stay within the infra budget.",
+      // offloaded, resumed, budget approval, shell, badge verification
+      "Quarterly update: we offloaded onboarding to the new team. Hiring " +
+        "resumed after budget approval, the shell of the new office is up, " +
+        "and access-badge verification rolls out next month.",
+    ];
+    for (const generic of fixtures) {
+      const r = reviewHarness(generic);
+      expect(r.ok, generic.slice(0, 40)).toBe(false);
+    }
+  });
+
+  it("a single weak signal is a mention, not coverage; two distinct weak signals cover", () => {
+    const one = reviewHarness("stay within the budget");
+    const stopping = one.checks.find((c) => c.id === "stopping-and-budgets")!;
+    expect(stopping.covered).toBe(false);
+    expect(stopping.hits).toContain("budget*"); // still recorded as evidence
+
+    const two = reviewHarness("the run has a token budget and retries transient failures");
+    const byId = Object.fromEntries(two.checks.map((c) => [c.id, c]));
+    expect(byId["stopping-and-budgets"].covered).toBe(true);
   });
 
   it("matches realistic harness phrasing the earlier signal set missed", () => {
+    // Each excerpt is natural engineer phrasing that plainly discusses a core
+    // dimension; the adversarial review found them all scoring zero hits.
+    const cases: [string, string][] = [
+      [
+        "stopping-and-budgets",
+        "The agent stops after 50 steps, and every change runs its unit tests before merge.",
+      ],
+      [
+        "verification-loops",
+        "Every unit of work is validated against the JSON schema; validation failures are fed straight back to the agent so it can fix its output and re-submit.",
+      ],
+      [
+        "context-management",
+        "Older turns are folded into a rolling summary, and oversized tool results are truncated to their first 2,000 characters.",
+      ],
+      [
+        "tool-surface",
+        "The agent can run commands in a terminal, edit any file in the workspace, and drive a headless Chrome.",
+      ],
+      [
+        "guardrails-and-human-gates",
+        "Destructive actions pause and ask the user to confirm first; the deny-list of commands is enforced in code rather than in the prompt.",
+      ],
+      [
+        "stopping-and-budgets",
+        "The loop exits when the acceptance criteria are met or after 20 iterations, whichever comes first.",
+      ],
+    ];
+    for (const [id, text] of cases) {
+      const r = reviewHarness(text);
+      const check = r.checks.find((c) => c.id === id)!;
+      expect(check.covered, `${id}: ${text.slice(0, 50)}`).toBe(true);
+    }
+  });
+
+  it("covers all six core dimensions on a terse but complete design in natural phrasing", () => {
+    // The hostile-review composite: substantive decisions for every core
+    // dimension, none phrased in the registry's own headings.
     const r = reviewHarness(
-      "The agent stops after 50 steps, and every change runs its unit tests before merge."
+      "The agent trims old conversation turns and prunes tool results to keep the prompt " +
+        "small. Progress is journaled to disk so a crashed run can pick up where it left " +
+        "off. It acts through a terminal and can edit files in the repo working copy. " +
+        "After each change it runs the build and reads compiler errors to check its own " +
+        "work. Destructive commands need explicit human confirmation, enforced in code " +
+        "rather than in the prompt. The loop exits after 20 turns, tool calls are capped " +
+        "at 100 per run, and repeated failures abort the run."
     );
-    const byId = Object.fromEntries(r.checks.map((c) => [c.id, c]));
-    expect(byId["stopping-and-budgets"].covered).toBe(true);
-    expect(byId["verification-loops"].covered).toBe(true);
+    expect(r.summary.coreCovered).toBe(r.summary.core);
+    expect(r.ok).toBe(true);
+  });
+
+  it("bare headings with empty sections do not count as coverage", () => {
+    const skeleton = HARNESS_DIMENSIONS.map((d) => `## ${d.title}`).join("\n\n");
+    const r = reviewHarness(skeleton);
+    expect(r.summary.covered).toBe(0);
+    expect(r.ok).toBe(false);
+
+    // ...but an h3 sub-heading inside a section is content, not a terminator.
+    const withSub = "## Context management\n### Inputs\n- The ticket text only.";
+    const sub = reviewHarness(withSub);
+    expect(sub.checks.find((c) => c.id === "context-management")!.covered).toBe(true);
+  });
+
+  it("counts Open question: bullets so a structurally-complete draft reads honestly", () => {
+    expect(reviewHarness(FULL).summary.openQuestions).toBe(0);
+    const undecided =
+      FULL +
+      "\n- Open question: what is the token budget?\n- Open question: who approves sends?";
+    expect(reviewHarness(undecided).summary.openQuestions).toBe(2);
   });
 
   it("records which signals matched as evidence", () => {
