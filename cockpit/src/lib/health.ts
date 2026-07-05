@@ -12,6 +12,13 @@ export type Health =
        * or fails — consumers must treat undefined as "don't know".
        */
       loaded?: boolean;
+      /**
+       * Per-role residency: which of the configured chat/qa/vision models are
+       * in engine memory. Lets the chip attribute a QA run on a cold 12B
+       * qaModel to "Warming up" while the default chat model sits resident.
+       * qa falls back to the chat model when no qaModel override is set.
+       */
+      residency?: { chat: boolean; qa: boolean; vision: boolean };
     }
   | {
       ok: false;

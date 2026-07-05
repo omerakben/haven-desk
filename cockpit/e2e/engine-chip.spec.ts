@@ -39,9 +39,10 @@ test.describe("engine chip", () => {
     await chip.click();
     await expect(page.getByText("Quick answers for everyday tasks.")).toBeVisible();
     await expect(page.getByText("runs privately on this machine", { exact: false })).toBeVisible();
-    // The raw tag appears only after the SECOND interaction (Advanced).
+    // The raw tag appears only after the SECOND interaction (Advanced —
+    // a real menuitem so keyboard users can reach it inside the Radix menu).
     await expect(page.getByText("gemma4:e4b")).toBeHidden();
-    await page.getByRole("button", { name: "Advanced" }).click();
+    await page.getByRole("menuitem", { name: "Advanced" }).click();
     await expect(page.getByText("gemma4:e4b")).toBeVisible();
     await expect(page.getByText("~4 GB")).toBeVisible();
   });

@@ -29,6 +29,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { VoiceTextarea } from "@/components/tools/VoiceTextarea";
 import { Badge, badgeVariants } from "@/components/ui/badge";
+import { trackEngineCall } from "@/lib/engineActivity";
 import { cn } from "@/lib/utils";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -325,11 +326,15 @@ export function MemoryManager({
     if (!text.trim()) return;
     setBusy(true);
     try {
-      const res = await fetch("/api/memory/learn", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text }),
-      });
+      // The memory loop (extract → classify → dedupe → consolidate) can run
+      // minutes — exactly the silent wait the Engine chip exists to narrate.
+      const res = await trackEngineCall(
+        fetch("/api/memory/learn", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text }),
+        })
+      );
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed");
       const parts = [`${data.created} new`];
@@ -383,7 +388,7 @@ export function MemoryManager({
   async function learnActivity() {
     setActivityBusy(true);
     try {
-      const res = await fetch("/api/memory/learn-activity", { method: "POST" });
+      const res = await trackEngineCall(fetch("/api/memory/learn-activity", { method: "POST" }));
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed");
       const parts = [`${data.created} new`];

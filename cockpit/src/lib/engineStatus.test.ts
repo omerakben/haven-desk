@@ -5,6 +5,7 @@ import {
   WARMING_THRESHOLD_MS,
   describeEngine,
   modelMissingFix,
+  residentForRun,
   tierBlurb,
   tierForModel,
   type EngineStatusInput,
@@ -173,6 +174,24 @@ describe("describeEngine", () => {
               expect(label).not.toMatch(/\d+\s?gb/i);
               expect(label).not.toMatch(/:\w*\d/); // tag-shaped tokens like :e4b / :12b
             }
+  });
+});
+
+describe("residentForRun", () => {
+  const residency = { chat: true, qa: false, vision: true };
+
+  it("attributes a run to its role's residency", () => {
+    // The MED-2 case: chat model resident, QA runs a cold 12B override —
+    // the warming decision must look at qa, not chat.
+    expect(residentForRun("qa", residency, true)).toBe(false);
+    expect(residentForRun("chat", residency, false)).toBe(true);
+    expect(residentForRun("vision", residency, undefined)).toBe(true);
+  });
+
+  it("falls back to the single-model flag without a map, then to unknown", () => {
+    expect(residentForRun("qa", undefined, true)).toBe(true);
+    expect(residentForRun(null, residency, false)).toBe(false);
+    expect(residentForRun(null, undefined, undefined)).toBeUndefined();
   });
 });
 

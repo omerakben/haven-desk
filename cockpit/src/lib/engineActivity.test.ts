@@ -17,7 +17,7 @@ beforeEach(() => {
 
 describe("engineActivity store", () => {
   it("starts idle", () => {
-    expect(getEngineActivity()).toEqual({ phase: "idle", startedAt: null });
+    expect(getEngineActivity()).toEqual({ phase: "idle", startedAt: null, kind: null });
   });
 
   it("tracks a run through waiting → streaming → idle", () => {
@@ -30,7 +30,7 @@ describe("engineActivity store", () => {
     expect(getEngineActivity().phase).toBe("streaming");
 
     endEngineRun(id);
-    expect(getEngineActivity()).toEqual({ phase: "idle", startedAt: null });
+    expect(getEngineActivity()).toEqual({ phase: "idle", startedAt: null, kind: null });
   });
 
   it("uses the caller's start epoch so chip and per-tool timers agree", () => {
@@ -38,6 +38,15 @@ describe("engineActivity store", () => {
     const id = beginEngineRun(startedAt);
     expect(getEngineActivity().startedAt).toBe(startedAt);
     endEngineRun(id);
+  });
+
+  it("carries the run's model role for per-role residency attribution", () => {
+    const id = beginEngineRun(1000, "qa");
+    expect(getEngineActivity().kind).toBe("qa");
+    endEngineRun(id);
+    const chat = beginEngineRun(1000);
+    expect(getEngineActivity().kind).toBe("chat");
+    endEngineRun(chat);
   });
 
   it("surfaces the earliest active run when several overlap", () => {
@@ -100,8 +109,9 @@ describe("engineActivity store", () => {
   describe("trackEngineCall", () => {
     it("wraps a one-shot promise as waiting → idle on success", async () => {
       let resolve!: (v: string) => void;
-      const p = trackEngineCall(new Promise<string>((r) => (resolve = r)));
+      const p = trackEngineCall(new Promise<string>((r) => (resolve = r)), "qa");
       expect(getEngineActivity().phase).toBe("waiting");
+      expect(getEngineActivity().kind).toBe("qa");
       resolve("done");
       await expect(p).resolves.toBe("done");
       expect(getEngineActivity().phase).toBe("idle");

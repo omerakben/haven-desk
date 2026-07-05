@@ -58,7 +58,7 @@ export function QaPipeline({ initialSessionId = null }: { initialSessionId?: str
   async function runBench() {
     setBenchBusy(true);
     try {
-      const data = await trackEngineCall(jsonFetch("/api/qa-pipeline/bench", { method: "POST" }));
+      const data = await trackEngineCall(jsonFetch("/api/qa-pipeline/bench", { method: "POST" }), "qa");
       if (data.needsPack) {
         toast.error("This project has no QA pack.");
         return;
@@ -161,7 +161,8 @@ export function QaPipeline({ initialSessionId = null }: { initialSessionId?: str
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ input }),
-        })
+        }),
+        "qa"
       );
       if (data.needsPack) {
         setNeedsPack(true);
@@ -205,7 +206,8 @@ export function QaPipeline({ initialSessionId = null }: { initialSessionId?: str
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ instruction }),
-        })
+        }),
+        "qa"
       );
       if (data.needsPack) {
         toast.error("This project no longer has a QA pack.");
@@ -242,7 +244,8 @@ export function QaPipeline({ initialSessionId = null }: { initialSessionId?: str
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ rescore: true }),
-        })
+        }),
+        "qa"
       );
       if (data.needsPack) {
         toast.error("This project no longer has a QA pack.");
@@ -282,7 +285,8 @@ export function QaPipeline({ initialSessionId = null }: { initialSessionId?: str
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ text: importText }),
-        })
+        }),
+        "qa"
       );
       setInput(data.story);
       setNeedsPack(false);

@@ -22,16 +22,28 @@ let wasDown = false;
 const listeners = new Set<() => void>();
 let timer: ReturnType<typeof setInterval> | null = null;
 let inflight = false;
+// A run edge can fire while the timer poll is in flight; without this flag
+// the fresh-residency re-poll would be silently dropped by the dedupe.
+let pendingRepoll = false;
 
 function notify() {
   for (const cb of listeners) cb();
 }
 
 async function poll(): Promise<void> {
-  if (inflight) return;
+  if (inflight) {
+    pendingRepoll = true;
+    return;
+  }
   inflight = true;
   try {
-    const res = await fetch("/api/health", { cache: "no-store" });
+    // The server route is bounded (~4.5s worst case); the client timeout only
+    // guards transport pathology (sleep/wake socket wedge) — without it a hung
+    // response would pin `inflight` and freeze the poller for the page's life.
+    const res = await fetch("/api/health", {
+      cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
+    });
     const data = (await res.json()) as Health;
     if (data.ok && wasDown) toast.success("Engine reconnected");
     wasDown = !data.ok;
@@ -47,6 +59,10 @@ async function poll(): Promise<void> {
     // Offline/dev-server hiccup: keep the last known state; the next tick retries.
   } finally {
     inflight = false;
+    if (pendingRepoll) {
+      pendingRepoll = false;
+      void poll();
+    }
   }
 }
 

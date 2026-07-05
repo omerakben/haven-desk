@@ -6,6 +6,7 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
@@ -17,8 +18,10 @@ import {
 import {
   ENGINE_DOWN_FIX,
   describeEngine,
+  residentForRun,
   tierBlurb,
   tierForModel,
+  type EngineHealthState,
   type EngineState,
 } from "@/lib/engineStatus";
 import { PRESET_BY_TAG } from "@/lib/models";
@@ -71,15 +74,31 @@ export function EngineChip({ className }: { className?: string }) {
   }, [activity.phase]);
 
   const tier = tierForModel(health?.model);
+  // Defensive: a malformed-but-200 payload (broken mock, proxy error body)
+  // must read as unknown, not fall through to a green "Ready".
+  const healthState: EngineHealthState =
+    health == null
+      ? "unknown"
+      : health.ok === true
+        ? "ok"
+        : health.reason === "ollama_down" || health.reason === "model_missing"
+          ? health.reason
+          : "unknown";
   const status = describeEngine({
-    health: health == null ? "unknown" : health.ok ? "ok" : health.reason,
+    health: healthState,
     tier,
     activity: activity.phase,
     elapsedMs: activity.startedAt == null ? 0 : Math.max(0, now - activity.startedAt),
-    modelLoaded: health?.ok ? health.loaded : undefined,
+    // Attributed per-role when the run declared a kind (QA on a cold 12B
+    // qaModel reads Warming up even while the chat model sits resident).
+    modelLoaded: health?.ok
+      ? residentForRun(activity.kind, health.residency, health.loaded)
+      : undefined,
   });
 
-  const preset = health ? PRESET_BY_TAG[health.model] : undefined;
+  const preset = health
+    ? (PRESET_BY_TAG[health.model] ?? PRESET_BY_TAG[health.model?.replace(/:latest$/, "") ?? ""])
+    : undefined;
   const blurb = status.state === "ready" ? tierBlurb(tier) : STATE_BLURB[status.state];
 
   return (
@@ -113,10 +132,15 @@ export function EngineChip({ className }: { className?: string }) {
           </p>
         ) : null}
 
-        <button
-          type="button"
-          className="mt-2.5 flex min-h-8 items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
-          onClick={() => setAdvancedOpen((v) => !v)}
+        {/* A real DropdownMenuItem so arrow keys + Enter reach it (plain
+            buttons inside role="menu" are skipped by Radix's keyboard nav);
+            preventDefault keeps the panel open on toggle. */}
+        <DropdownMenuItem
+          onSelect={(e) => {
+            e.preventDefault();
+            setAdvancedOpen((v) => !v);
+          }}
+          className="mt-2.5 min-h-8 gap-1 px-0 text-xs font-medium text-muted-foreground"
         >
           {advancedOpen ? (
             <ChevronDown className="h-3.5 w-3.5" aria-hidden />
@@ -124,7 +148,7 @@ export function EngineChip({ className }: { className?: string }) {
             <ChevronRight className="h-3.5 w-3.5" aria-hidden />
           )}
           Advanced
-        </button>
+        </DropdownMenuItem>
         {advancedOpen ? (
           <dl className="mt-1.5 space-y-1 text-xs text-muted-foreground">
             <div className="flex justify-between gap-2">

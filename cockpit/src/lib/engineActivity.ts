@@ -10,19 +10,29 @@
 
 export type EngineActivityPhase = "idle" | "waiting" | "streaming";
 
+/**
+ * Which configured model a run targets. Health's residency probe is per-role,
+ * so a QA run on a cold 12B qaModel reads "Warming up" even while the default
+ * chat model sits resident (the review's MED-2: without attribution the chip
+ * said "Thinking" through the app's longest cold load).
+ */
+export type EngineRunKind = "chat" | "qa" | "vision";
+
 export type EngineActivitySnapshot = {
   phase: EngineActivityPhase;
   /** Epoch ms of the displayed run's start; null when idle. */
   startedAt: number | null;
+  /** The displayed run's model role; null when idle. */
+  kind: EngineRunKind | null;
 };
 
-type Run = { phase: "waiting" | "streaming"; startedAt: number };
+type Run = { phase: "waiting" | "streaming"; startedAt: number; kind: EngineRunKind };
 
 const runs = new Map<number, Run>();
 const listeners = new Set<() => void>();
 let nextId = 1;
 
-const IDLE: EngineActivitySnapshot = { phase: "idle", startedAt: null };
+const IDLE: EngineActivitySnapshot = { phase: "idle", startedAt: null, kind: null };
 // Cached so getSnapshot is referentially stable between mutations —
 // useSyncExternalStore re-renders (and can loop) on every new reference.
 let snapshot: EngineActivitySnapshot = IDLE;
@@ -44,7 +54,9 @@ function recompute() {
   for (const run of runs.values()) {
     if (!earliest || run.startedAt < earliest.startedAt) earliest = run;
   }
-  snapshot = earliest ? { phase: earliest.phase, startedAt: earliest.startedAt } : IDLE;
+  snapshot = earliest
+    ? { phase: earliest.phase, startedAt: earliest.startedAt, kind: earliest.kind }
+    : IDLE;
   for (const cb of listeners) cb();
 }
 
@@ -53,9 +65,12 @@ function recompute() {
  * for its own "Running… 12s" text so both timers render the same integer.
  * Returns the id to close the run with.
  */
-export function beginEngineRun(startedAt: number = Date.now()): number {
+export function beginEngineRun(
+  startedAt: number = Date.now(),
+  kind: EngineRunKind = "chat"
+): number {
   const id = nextId++;
-  runs.set(id, { phase: "waiting", startedAt });
+  runs.set(id, { phase: "waiting", startedAt, kind });
   recompute();
   onRunEdge?.();
   return id;
@@ -81,8 +96,8 @@ export function endEngineRun(id: number): void {
  * residency poll flips a long one-shot from "Warming up" to "Thinking" once
  * the model is resident — the poll plays the first-token role here.
  */
-export function trackEngineCall<T>(promise: Promise<T>): Promise<T> {
-  const id = beginEngineRun();
+export function trackEngineCall<T>(promise: Promise<T>, kind: EngineRunKind = "chat"): Promise<T> {
+  const id = beginEngineRun(Date.now(), kind);
   return promise.finally(() => endEngineRun(id));
 }
 

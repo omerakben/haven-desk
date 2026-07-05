@@ -26,6 +26,7 @@ export default function ImagePage() {
 
   const { output, status, error, isRunning, elapsedMs, run, refine, stop } = useAiTool({
     endpoint: "/api/vision",
+    engineKind: "vision",
     buildBody: () => ({ prompt, image }),
   });
   const secs = Math.round(elapsedMs / 1000);

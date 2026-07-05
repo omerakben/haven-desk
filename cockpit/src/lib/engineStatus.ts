@@ -7,6 +7,10 @@
 
 import { PRESET_BY_TAG, isEmbeddingTag } from "@/lib/models";
 
+import type { EngineRunKind } from "@/lib/engineActivity";
+
+export type EngineResidency = { chat: boolean; qa: boolean; vision: boolean };
+
 export type EngineTier = "fast" | "thorough" | null;
 export type EngineActivityPhase = "idle" | "waiting" | "streaming";
 export type EngineHealthState = "unknown" | "ok" | "ollama_down" | "model_missing";
@@ -77,6 +81,20 @@ export function tierBlurb(tier: EngineTier): string {
   if (tier === "fast") return "Quick answers for everyday tasks.";
   if (tier === "thorough") return "Slower and more careful — best for rigor.";
   return "A custom model chosen in Settings.";
+}
+
+/**
+ * Resolve "is the model this run needs resident?" for the warming decision.
+ * Attribution first (the run's role in the per-role residency map), then the
+ * legacy single-model flag, then undefined (= time-only warming fallback).
+ */
+export function residentForRun(
+  kind: EngineRunKind | null,
+  residency: EngineResidency | undefined,
+  loaded: boolean | undefined
+): boolean | undefined {
+  if (kind && residency) return residency[kind];
+  return loaded;
 }
 
 function seconds(elapsedMs: number): string {
