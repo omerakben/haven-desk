@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, Circle, Square } from "lucide-react";
 import { toast } from "sonner";
 
@@ -38,9 +38,12 @@ export function HarnessBuilder() {
   // What the current review panel refers to: the streamed draft or the pasted text.
   const [reviewedSource, setReviewedSource] = useState<"draft" | "pasted" | null>(null);
   const [checking, setChecking] = useState(false);
+  // Bumped on every note edit and review click, so an as-is verdict can never
+  // land against (or keep describing) text that has since changed.
+  const reviewGen = useRef(0);
   const notePlaceholder = usePlaceholder("harness-note");
 
-  const { output, status, error, isRunning, elapsedMs, run, refine, stop, reset } = useAiTool({
+  const { output, status, error, isRunning, elapsedMs, run, refine, stop } = useAiTool({
     endpoint: "/api/harness-builder",
     buildBody: (input) => ({ note: input }),
   });
@@ -76,12 +79,25 @@ export function HarnessBuilder() {
     await run(note);
   }
 
+  function handleNoteChange(v: string) {
+    setNote(v);
+    reviewGen.current++;
+    // An as-is verdict describes exact text; once that text changes it's stale.
+    if (reviewedSource === "pasted") {
+      setReview(null);
+      setReviewedSource(null);
+    }
+  }
+
   // Review the pasted text as-is: zero model calls, works with the engine down.
+  // Deliberately does NOT reset() an existing draft — a multi-minute generation
+  // must never be discarded by an adjacent button; the panel's "reviewed as-is"
+  // label already says what the verdict refers to.
   async function handleReviewAsIs() {
+    const gen = ++reviewGen.current;
     setChecking(true);
     setReview(null);
     setReviewedSource(null);
-    reset(); // the panel must clearly refer to the pasted text, not an old draft
     try {
       const res = await fetch("/api/harness-review", {
         method: "POST",
@@ -91,6 +107,7 @@ export function HarnessBuilder() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data?.error || "Couldn't review the design.");
       if (!data?.summary) throw new Error("Couldn't review the design.");
+      if (gen !== reviewGen.current) return; // the note changed mid-flight
       setReview(data as HarnessReviewResult);
       setReviewedSource("pasted");
     } catch (e) {
@@ -123,7 +140,7 @@ export function HarnessBuilder() {
           rows={6}
           value={note}
           placeholder={notePlaceholder}
-          onValueChange={setNote}
+          onValueChange={handleNoteChange}
           onKeyDown={(e) => {
             if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && note.trim() && !isRunning && !checking) {
               e.preventDefault();
@@ -192,18 +209,23 @@ export function HarnessBuilder() {
             </Badge>
             <span className="text-sm text-muted-foreground">
               {s.coreCovered}/{s.core} core · {s.covered}/{s.total} dimensions covered
-              {reviewedSource === "pasted" ? " · reviewed as-is" : ""}
+              {reviewedSource === "pasted" ? " · reviewed as-is (keyword scan)" : ""}
             </span>
           </div>
 
           <div className="mt-3 grid gap-1.5 sm:grid-cols-2">
             {review.checks.map((c) => (
-              <div key={c.id} className="flex items-center gap-2 text-sm">
+              <div
+                key={c.id}
+                className="flex items-center gap-2 text-sm"
+                title={c.covered ? `Matched: ${c.hits.join(", ")}` : undefined}
+              >
                 {c.covered ? (
                   <Check className="h-4 w-4 shrink-0 text-primary" />
                 ) : (
                   <Circle className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60" />
                 )}
+                <span className="sr-only">{c.covered ? "Covered:" : "Not covered:"}</span>
                 <span className={c.covered ? "" : "text-muted-foreground"}>{c.title}</span>
                 {c.core && (
                   <Badge variant="outline" className="shrink-0 whitespace-nowrap text-[10px]">

@@ -56,6 +56,19 @@ describe("harness registry", () => {
     }
   });
 
+  it("has no dead signals: every signal and title matches text containing its own literal", () => {
+    // Tripwire for future signals that can never fire (e.g. a leading non-word
+    // char would break the \b prefix in signalToRegex).
+    for (const d of HARNESS_DIMENSIONS) {
+      for (const s of [d.title, ...d.signals]) {
+        const literal = s.endsWith("*") ? s.slice(0, -1) + "x" : s;
+        expect(signalToRegex(s).test(`design doc: ${literal} matters here`), `dead signal ${s} (${d.id})`).toBe(
+          true
+        );
+      }
+    }
+  });
+
   it("pins the core gate set so widening/narrowing it is a conscious decision", () => {
     const core = HARNESS_DIMENSIONS.filter((d) => d.core).map((d) => d.id);
     expect(core).toEqual([
@@ -130,6 +143,28 @@ describe("reviewHarness", () => {
     expect(byId["verification-loops"].covered).toBe(true);
     expect(byId["sandboxing-and-isolation"].covered).toBe(true);
     expect(byId["observability"].covered).toBe(false);
+  });
+
+  it("generic business prose with zero harness content cannot pass the core gate", () => {
+    // Adversarial-review regression: an earlier signal set let this class of
+    // text hit 6/6 core via single common words (capability, policy,
+    // validated, summarize, version control).
+    const generic =
+      "Our mobile app lets users summarize their notes. The subscription is " +
+      "validated at checkout per our refund policy, and releases follow " +
+      "version control best practices across the team.";
+    const r = reviewHarness(generic);
+    expect(r.ok).toBe(false);
+    expect(r.summary.coreCovered).toBe(0);
+  });
+
+  it("matches realistic harness phrasing the earlier signal set missed", () => {
+    const r = reviewHarness(
+      "The agent stops after 50 steps, and every change runs its unit tests before merge."
+    );
+    const byId = Object.fromEntries(r.checks.map((c) => [c.id, c]));
+    expect(byId["stopping-and-budgets"].covered).toBe(true);
+    expect(byId["verification-loops"].covered).toBe(true);
   });
 
   it("records which signals matched as evidence", () => {
