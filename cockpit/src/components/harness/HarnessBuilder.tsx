@@ -19,14 +19,15 @@ import {
   HARNESS_DIMENSIONS,
   HARNESS_SOURCES,
   type HarnessReviewResult,
+  type HarnessSourceId,
 } from "@/lib/harness";
 
 const DIMENSION_BY_ID = new Map(HARNESS_DIMENSIONS.map((d) => [d.id, d]));
 const SOURCE_BY_ID = new Map(HARNESS_SOURCES.map((s) => [s.id, s]));
 
-function sourceLine(ids: readonly string[]): string {
+function sourceLine(ids: readonly HarnessSourceId[]): string {
   return ids
-    .map((id) => SOURCE_BY_ID.get(id as never)?.publisher)
+    .map((id) => SOURCE_BY_ID.get(id)?.publisher)
     .filter(Boolean)
     .join(" · ");
 }
@@ -87,8 +88,9 @@ export function HarnessBuilder() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text: note }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data?.error || "Couldn't review the design.");
+      if (!data?.summary) throw new Error("Couldn't review the design.");
       setReview(data as HarnessReviewResult);
       setReviewedSource("pasted");
     } catch (e) {
@@ -123,7 +125,7 @@ export function HarnessBuilder() {
           placeholder={notePlaceholder}
           onValueChange={setNote}
           onKeyDown={(e) => {
-            if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && note.trim() && !isRunning) {
+            if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && note.trim() && !isRunning && !checking) {
               e.preventDefault();
               handleDraft();
             }

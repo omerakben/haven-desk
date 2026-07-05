@@ -439,6 +439,14 @@ export function signalToRegex(signal: string): RegExp {
   return new RegExp(`\\b${body}${prefix ? "" : "\\b"}`, "i");
 }
 
+// Pre-compiled per-dimension matchers: reviewHarness runs on every draft and
+// every "Review as-is" click, and ~113 fresh RegExp allocations per call is
+// avoidable — the registry is static.
+const DIMENSION_MATCHERS = HARNESS_DIMENSIONS.map((d) => ({
+  title: signalToRegex(d.title),
+  signals: d.signals.map((s) => ({ signal: s, regex: signalToRegex(s) })),
+}));
+
 /**
  * Coverage review of a harness design doc against the registry. Purely
  * lexical (a dimension counts as covered when its section heading or any of
@@ -447,11 +455,12 @@ export function signalToRegex(signal: string): RegExp {
  */
 export function reviewHarness(text: string): HarnessReviewResult {
   const doc = text ?? "";
-  const checks: HarnessCheck[] = HARNESS_DIMENSIONS.map((d) => {
+  const checks: HarnessCheck[] = HARNESS_DIMENSIONS.map((d, i) => {
     const hits: string[] = [];
-    if (signalToRegex(d.title).test(doc)) hits.push(d.title);
-    for (const s of d.signals) {
-      if (signalToRegex(s).test(doc)) hits.push(s);
+    const m = DIMENSION_MATCHERS[i];
+    if (m.title.test(doc)) hits.push(d.title);
+    for (const { signal, regex } of m.signals) {
+      if (regex.test(doc)) hits.push(signal);
     }
     return { id: d.id, title: d.title, core: d.core, covered: hits.length > 0, hits };
   });
