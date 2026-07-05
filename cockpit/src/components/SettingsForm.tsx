@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { refreshEngineHealth } from "@/hooks/useEngineHealth";
+import { refreshSmartGuideFlag } from "@/hooks/useSmartGuideFlag";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -133,8 +134,10 @@ export function SettingsForm({
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to save");
       // Model/baseUrl may have changed — refresh the Engine chip right away
-      // instead of waiting out the 15s poll.
+      // instead of waiting out the 15s poll. Smart Guide's module-level flag
+      // cache also needs invalidation when Settings toggles it.
       refreshEngineHealth();
+      refreshSmartGuideFlag();
       toast.success("Settings saved");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Failed to save");

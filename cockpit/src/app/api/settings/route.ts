@@ -8,7 +8,18 @@ export const dynamic = "force-dynamic";
 
 const PERSONAS = new Set(["household", "small-business", "student", "creative", "personal-admin", "skipped"]);
 
-export async function GET() {
+export async function GET(req: Request) {
+  // Lean read for flag consumers (the result bar's "Ask a bigger AI" gate,
+  // the Smart Guide page): one Settings row lookup, NO engine probe. The full
+  // shape below runs getEffectiveConfig + checkHealth — with the engine down
+  // that rides a 3s timeout, which a flag read must never pay.
+  if (new URL(req.url, "http://n").searchParams.get("lean") === "1") {
+    const s = await prisma.settings.findUnique({ where: { id: "singleton" } }).catch(() => null);
+    return Response.json({
+      hasOwuiKey: !!s?.owuiApiKey,
+      smartGuideEnabled: !!s?.smartGuideEnabled,
+    });
+  }
   const [config, health] = await Promise.all([getEffectiveConfig(), checkHealth()]);
   const s = await prisma.settings.findUnique({ where: { id: "singleton" } }).catch(() => null);
   return Response.json({

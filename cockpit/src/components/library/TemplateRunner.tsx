@@ -10,6 +10,7 @@ import { AiOutput } from "@/components/tools/AiOutput";
 import { RefineRow } from "@/components/tools/RefineRow";
 import { ContextUsed } from "@/components/tools/ContextUsed";
 import { Button } from "@/components/ui/button";
+import { ResultBar } from "@/components/tools/ResultBar";
 import { Input } from "@/components/ui/input";
 import { VoiceTextarea } from "@/components/tools/VoiceTextarea";
 import { Label } from "@/components/ui/label";
@@ -164,10 +165,18 @@ export function TemplateRunner({
         />
       )}
       {output && status === "done" && (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-3">
           <Button variant="outline" onClick={saveResult} disabled={saving || saved}>
             {saved ? "Saved ✓" : saving ? "Saving…" : "Save this result"}
           </Button>
+          {/* Native save owns persistence (server picks the target by template
+              kind); the bar adds tasks / email / bigger-AI outcomes. */}
+          <ResultBar
+            text={output}
+            surface="template-runner"
+            sourceLabel={template.name}
+            className="flex flex-wrap items-center gap-2"
+          />
         </div>
       )}
       {output && status === "done" && (

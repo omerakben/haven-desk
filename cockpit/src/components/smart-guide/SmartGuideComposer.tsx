@@ -25,7 +25,7 @@ function renderTask(task: string, spans: SensitiveSpan[]) {
   spans.forEach((s, i) => {
     if (s.start > cursor) out.push(task.slice(cursor, s.start));
     out.push(
-      <mark key={i} className="rounded bg-warning/25 px-0.5" title={`Looks like a ${s.kind} — review before you share`}>
+      <mark key={i} className="rounded bg-warning/25 px-0.5" title={`Looks like ${SPAN_LABEL[s.kind]} — review before you share`}>
         {task.slice(s.start, s.end)}
       </mark>,
     );
@@ -35,10 +35,25 @@ function renderTask(task: string, spans: SensitiveSpan[]) {
   return out;
 }
 
-export function SmartGuideComposer() {
+const SPAN_LABEL: Record<SensitiveSpan["kind"], string> = {
+  email: "an email address",
+  phone: "a phone number",
+  card: "a card number",
+  ssn: "an SSN",
+  "locked-fact": "a locked fact",
+};
+
+export function SmartGuideComposer({
+  initialTask,
+  initialSource,
+}: {
+  /** Prefill from a result-bar "Ask a bigger AI" handoff (one-time, consumed by the wrapper). */
+  initialTask?: string;
+  initialSource?: string;
+} = {}) {
   const isMac = useIsMac();
   const [facts, setFacts] = useState<FactDTO[]>([]);
-  const [task, setTask] = useState("");
+  const [task, setTask] = useState(initialTask ?? "");
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const [bundle, setBundle] = useState("");
   const [spans, setSpans] = useState<SensitiveSpan[]>([]);
@@ -48,6 +63,7 @@ export function SmartGuideComposer() {
   const [savedNote, setSavedNote] = useState(false);
   const [inFlight, setInFlight] = useState(false);
   const busyRef = useRef(false);
+  const showInitialSource = Boolean(initialSource && initialTask && task === initialTask);
 
   // Candidate facts — client-fetched (hermetic for e2e), filtered to active.
   useEffect(() => {
@@ -267,6 +283,13 @@ export function SmartGuideComposer() {
 
       <div className="space-y-1.5">
         <Label htmlFor="sg-task">What do you need help with?</Label>
+        {showInitialSource ? (
+          // App-initiated prefill gets visible provenance — it must never
+          // read as something the user typed themselves.
+          <p className="text-xs text-muted-foreground">
+            Brought from {initialSource} — review before you share.
+          </p>
+        ) : null}
         <Textarea
           id="sg-task"
           rows={5}

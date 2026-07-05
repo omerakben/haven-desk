@@ -36,7 +36,7 @@ export function composeFrontierBundle({
   return sections.join("\n\n") + "\n";
 }
 
-export type SensitiveKind = "email" | "phone" | "card" | "ssn";
+export type SensitiveKind = "email" | "phone" | "card" | "ssn" | "locked-fact";
 export type SensitiveSpan = { start: number; end: number; kind: SensitiveKind };
 
 // Best-effort, review-not-guarantee. Ordered so a longer/higher-priority match
@@ -61,17 +61,57 @@ export function findSensitiveSpans(text: string): SensitiveSpan[] {
       raw.push({ start: m.index, end: m.index + m[0].length, kind });
     }
   }
-  // Earliest start first; at a tie, the longer span wins (card > phone).
-  raw.sort((a, b) => a.start - b.start || b.end - b.start - (a.end - a.start));
+  return dedupeSpans(raw);
+}
+
+/** Earliest start first; at a tie the longer span wins (card > phone); overlaps dropped. */
+export function dedupeSpans(raw: SensitiveSpan[]): SensitiveSpan[] {
+  const sorted = [...raw].sort((a, b) => a.start - b.start || b.end - b.start - (a.end - a.start));
   const out: SensitiveSpan[] = [];
   let lastEnd = -1;
-  for (const s of raw) {
+  for (const s of sorted) {
     if (s.start >= lastEnd) {
       out.push(s);
       lastEnd = s.end;
     }
   }
   return out;
+}
+
+// ── Locked-fact overlap ─────────────────────────────────────────────────────
+// Local drafts are memory-injected and the local injection path is
+// deliberately vault-blind, so a neverShare fact's content can be woven
+// verbatim into an Email Writer / Template result and carried into the
+// composer by "Ask a bigger AI" — app-initiated, not user-typed, so the
+// free-text disclaimer doesn't cover it. This deterministic check flags
+// task-text substrings that match a locked fact's value so the laundering
+// path becomes a reviewed one. Best-effort by design (a paraphrase escapes
+// it); labeled as a prompt to review, never a guarantee.
+
+const MIN_LOCKED_OVERLAP = 12; // normalized chars; below this it's noise ("yes", a name)
+
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+export function findLockedOverlaps(text: string, lockedValues: string[]): SensitiveSpan[] {
+  const raw: SensitiveSpan[] = [];
+  for (const value of lockedValues) {
+    const tokens = value.trim().split(/\s+/).filter(Boolean);
+    if (tokens.join(" ").length < MIN_LOCKED_OVERLAP) continue;
+    // Whitespace-tolerant, case-insensitive literal match — offsets stay
+    // valid against the RAW text (no normalization of the haystack).
+    const re = new RegExp(tokens.map(escapeRegExp).join("\\s+"), "gi");
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(text)) !== null) {
+      if (m[0].length === 0) {
+        re.lastIndex++;
+        continue;
+      }
+      raw.push({ start: m.index, end: m.index + m[0].length, kind: "locked-fact" });
+    }
+  }
+  return dedupeSpans(raw);
 }
 
 export function countWords(text: string): number {

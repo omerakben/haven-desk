@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { composeFrontierBundle, countWords, findSensitiveSpans } from "./smartGuide";
+import { composeFrontierBundle, countWords, findLockedOverlaps, findSensitiveSpans } from "./smartGuide";
 
 describe("composeFrontierBundle", () => {
   it("renders role, task, constraints and output as one markdown string", () => {
@@ -51,5 +51,44 @@ describe("countWords", () => {
     expect(countWords("one two three")).toBe(3);
     expect(countWords("   ")).toBe(0);
     expect(countWords("a\n\nb  c")).toBe(3);
+  });
+});
+
+describe("findLockedOverlaps", () => {
+  const locked = ["the settlement ceiling is $40k", "Wifi password hunter2"];
+
+  it("flags a verbatim locked-fact substring with raw-text offsets", () => {
+    const text = "Context: the settlement ceiling is $40k, per our last call.";
+    const spans = findLockedOverlaps(text, locked);
+    expect(spans).toHaveLength(1);
+    expect(text.slice(spans[0].start, spans[0].end)).toBe("the settlement ceiling is $40k");
+    expect(spans[0].kind).toBe("locked-fact");
+  });
+
+  it("matches across case and whitespace variations", () => {
+    const text = "note THE  Settlement\nceiling IS $40K stands";
+    const spans = findLockedOverlaps(text, locked);
+    expect(spans).toHaveLength(1);
+  });
+
+  it("flags every repeated occurrence of the same locked fact", () => {
+    const value = "the settlement ceiling is $40k";
+    const text = `${value}. Please remember ${value}.`;
+    const spans = findLockedOverlaps(text, [value]);
+    expect(spans).toHaveLength(2);
+    expect(spans.map((s) => text.slice(s.start, s.end))).toEqual([value, value]);
+  });
+
+  it("skips short locked values (noise) and non-matches", () => {
+    expect(findLockedOverlaps("yes it is so", ["yes", "short"])).toEqual([]);
+    expect(findLockedOverlaps("nothing relevant here at all", locked)).toEqual([]);
+  });
+
+  it("treats regex metacharacters in fact values as literals", () => {
+    const value = "pay exactly $1,234.56 (net)";
+    const text = `Please pay exactly $1,234.56 (net) today.`;
+    const spans = findLockedOverlaps(text, [value]);
+    expect(spans).toHaveLength(1);
+    expect(text.slice(spans[0].start, spans[0].end)).toBe(value);
   });
 });

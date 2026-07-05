@@ -5,7 +5,7 @@ import { test, expect, type Page } from "@playwright/test";
 const MOCK_BUNDLE = "## Role\nYou are a careful expert assistant.\n\n## Task\nRewrite this note.\n\n## Output\nOne clear answer.\n";
 
 async function mockSettings(page: Page, enabled: boolean) {
-  await page.route("**/api/settings", (route) => {
+  await page.route("**/api/settings**", (route) => {
     if (route.request().method() !== "GET") return route.fallback();
     return route.fulfill({ json: { config: {}, health: {}, hasOwuiKey: false, smartGuideEnabled: enabled } });
   });

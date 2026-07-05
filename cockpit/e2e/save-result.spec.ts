@@ -11,13 +11,17 @@ async function mockResult(page: Page, output: string) {
 }
 
 test.describe("save a result", () => {
-  test("save as note flips to Saved; save as tasks absent on a reply", async ({ page }) => {
+  test("save as note flips to Saved; write actions hide Draft-an-email", async ({ page }) => {
     await mockResult(page, "A polished reply you can send.");
     await page.route("**/api/ideas", (route) => route.fulfill(fulfillJson({ idea: { id: "i1" } })));
     // Quick Action input placeholders are now user-editable ToolHints; mock
     // the GET so a locally-edited hint can't break the selectors below.
     await page.route("**/api/tool-hints", (route) =>
       route.fulfill({ contentType: "application/json", body: '{"hints":{}}' })
+    );
+    // The bar reads the Smart Guide flag; keep the spec hermetic to local settings.
+    await page.route("**/api/settings**", (route) =>
+      route.fulfill(fulfillJson({ smartGuideEnabled: false, hasOwuiKey: false }))
     );
 
     await page.goto("/tools/quick-actions?action=reply-to-message");
@@ -30,8 +34,12 @@ test.describe("save a result", () => {
     expect(refineBox).not.toBeNull();
     expect(refineBox!.width).toBeGreaterThanOrEqual(32);
     expect(refineBox!.height).toBeGreaterThanOrEqual(32);
-    // reply-to-message has no canSaveTasks flag.
-    await expect(page.getByRole("button", { name: "Save as tasks" })).toHaveCount(0);
+    // Tasks is universal on the bar now; email is category-derived and a
+    // write action's output already IS a message.
+    await expect(page.getByRole("button", { name: "Turn into tasks" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Draft an email" })).toHaveCount(0);
+    // Flag off → no bigger-AI escalation.
+    await expect(page.getByRole("button", { name: "Ask a bigger AI" })).toHaveCount(0);
 
     await page.getByRole("button", { name: "Save as note" }).click();
     await expect(page.getByRole("button", { name: "Saved" })).toBeVisible();
@@ -62,7 +70,9 @@ test.describe("save a result", () => {
     await page.getByRole("button", { name: "Go" }).click();
     await expect(page.getByText("Your checklist is ready below.")).toBeVisible();
 
-    await page.getByRole("button", { name: "Save as tasks" }).click();
+    // An organize action also offers the email outcome.
+    await expect(page.getByRole("button", { name: "Draft an email" })).toBeVisible();
+    await page.getByRole("button", { name: "Turn into tasks" }).click();
     await expect(page.getByText("Review tasks")).toBeVisible();
     await expect(page.getByRole("textbox", { name: "Task title" })).toHaveCount(2);
 
