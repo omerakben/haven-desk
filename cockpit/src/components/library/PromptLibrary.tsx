@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ChangeEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Copy, Star, Pencil, Trash2, Download, Upload, Sparkles, Plus, Files } from "lucide-react";
 import { toast } from "sonner";
@@ -98,6 +98,7 @@ export function PromptLibrary({
 }) {
   const router = useRouter();
   const [q, setQ] = useState(initialQuery);
+  const consumedTemplateDeepLink = useRef<string | null>(null);
 
   // useState ignores a new initialQuery once mounted — a ⌘K result picked
   // while already on this page must still update the search box.
@@ -114,21 +115,32 @@ export function PromptLibrary({
   // tab — a blank New (?new=template), a custom template's Edit (?edit=<id>), or a
   // built-in forked into a custom copy (?duplicate=<id>).
   useEffect(() => {
+    const deepLinkKey = initialNewTemplate
+      ? "new"
+      : initialEditId
+        ? `edit:${initialEditId}`
+        : initialDuplicateId
+          ? `duplicate:${initialDuplicateId}`
+          : null;
+    if (!deepLinkKey || consumedTemplateDeepLink.current === deepLinkKey) return;
+    consumedTemplateDeepLink.current = deepLinkKey;
+
     if (initialNewTemplate) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- prop-driven deep-link consume
       setTmplSeed({ name: "", description: "", category: "", body: "", variables: "" });
-      return;
+    } else {
+      const id = initialEditId || initialDuplicateId;
+      const t = templates.find((x) => x.id === id);
+      if (t) {
+        setTmplSeed(
+          initialEditId
+            ? { id: t.id, name: t.name, description: t.description ?? "", category: t.category ?? "", body: t.body, variables: t.variables }
+            : { name: `Copy of ${t.name}`, description: t.description ?? "", category: t.category ?? "", body: t.body, variables: "" },
+        );
+      }
     }
-    const id = initialEditId || initialDuplicateId;
-    if (!id) return;
-    const t = templates.find((x) => x.id === id);
-    if (!t) return;
-    setTmplSeed(
-      initialEditId
-        ? { id: t.id, name: t.name, description: t.description ?? "", category: t.category ?? "", body: t.body, variables: t.variables }
-        : { name: `Copy of ${t.name}`, description: t.description ?? "", category: t.category ?? "", body: t.body, variables: "" },
-    );
-  }, [initialNewTemplate, initialEditId, initialDuplicateId, templates]);
+    router.replace("/tools/prompt-library", { scroll: false });
+  }, [initialNewTemplate, initialEditId, initialDuplicateId, router, templates]);
 
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();

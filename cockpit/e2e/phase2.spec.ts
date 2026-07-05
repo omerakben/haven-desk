@@ -27,6 +27,35 @@ test.describe("phase 2 tools", () => {
     await expect(page.getByText(name)).toBeVisible();
   });
 
+  test("deep-linked new template saves into the visible library", async ({ page }) => {
+    let templateId: string | null = null;
+    const name = `Deep link tmpl ${Date.now()}`;
+
+    try {
+      await page.goto("/tools/prompt-library?new=template");
+
+      const dialog = page.getByRole("dialog");
+      await expect(dialog).toBeVisible();
+      await expect(page).toHaveURL(/\/tools\/prompt-library$/);
+      await dialog.getByLabel("Name").fill(name);
+      await dialog.getByRole("textbox", { name: "Body" }).fill("Summarize {{text}} for the visible library.");
+
+      const [res] = await Promise.all([
+        page.waitForResponse((r) => r.url().includes("/api/templates") && r.request().method() === "POST"),
+        dialog.getByRole("button", { name: /^save$/i }).click(),
+      ]);
+      const data = await res.json().catch(() => ({}));
+      templateId = data.template?.id ?? null;
+
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(page.getByText(name, { exact: true })).toBeVisible();
+    } finally {
+      if (templateId) {
+        await page.request.delete(`/api/templates/${templateId}`);
+      }
+    }
+  });
+
   test("duplicate a built-in template prefills the dialog", async ({ page }) => {
     await page.goto("/tools/prompt-library");
     await page.getByRole("tab", { name: /templates/i }).click();

@@ -4,6 +4,7 @@ import { assertOllamaReady } from "@/lib/health";
 import { chatJson } from "@/lib/ollama";
 import { getEffectiveConfig } from "@/lib/config";
 import { lintOpenapi, looksLikeOpenapiDoc } from "@/lib/openapiLint";
+import { normalizeDesignedOpenapi } from "@/lib/openapiNormalize";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -82,6 +83,7 @@ export async function POST(req: Request) {
     );
   }
 
+  normalizeDesignedOpenapi(doc);
   const lint = await lintOpenapi(doc);
   const yamlText = YAML.stringify(doc);
   return Response.json({ mode: "designed", yamlText, lint, ok: lint.ok });
