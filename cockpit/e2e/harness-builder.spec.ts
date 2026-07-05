@@ -90,6 +90,28 @@ test.describe("harness builder", () => {
 
     await expect(page.getByText("GATE PASS")).toBeVisible();
     await expect(page.getByText(/13\/13 dimensions covered/)).toBeVisible();
+    // The result actions must render on the harness surface.
+    await expect(page.getByRole("button", { name: /save as note/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Shorter", exact: true })).toBeVisible();
+  });
+
+  test("a refine re-gates: the refined draft's verdict replaces the old one", async ({ page }) => {
+    await mockHints(page);
+    await page.route("**/api/harness-builder", (route) =>
+      route.fulfill({ status: 200, contentType: "text/plain; charset=utf-8", body: GOOD_SPEC })
+    );
+    await page.route("**/api/refine", (route) =>
+      route.fulfill({ status: 200, contentType: "text/plain; charset=utf-8", body: BAD_SPEC })
+    );
+    await page.goto("/tools/harness-builder");
+    await page.getByPlaceholder(/describe the agent system/i).fill("a triage agent");
+    await page.getByRole("button", { name: /^draft harness spec$/i }).click();
+    await expect(page.getByText("GATE PASS")).toBeVisible();
+
+    await page.getByRole("button", { name: "Shorter", exact: true }).click();
+    await expect(page.getByText("GATE BLOCK")).toBeVisible();
+    await expect(page.getByText("GATE PASS")).toHaveCount(0);
+    await expect(page.getByText(/not covered: verification & feedback loops/i)).toBeVisible();
   });
 
   test("a gappy draft is blocked with the missing core dimensions named", async ({ page }) => {

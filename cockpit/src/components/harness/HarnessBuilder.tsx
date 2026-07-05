@@ -37,12 +37,21 @@ export function HarnessBuilder() {
   // What the current review panel refers to: the streamed draft or the pasted text.
   const [reviewedSource, setReviewedSource] = useState<"draft" | "pasted" | null>(null);
   const [checking, setChecking] = useState(false);
+  // True when the post-draft coverage check itself failed (413/non-JSON/network)
+  // — the absence of the gate panel must be distinguishable from "not checked".
+  const [gateUnavailable, setGateUnavailable] = useState(false);
   // Bumped on every note edit and review click, so an as-is verdict can never
   // land against (or keep describing) text that has since changed.
   const reviewGen = useRef(0);
   // Synchronous re-entry lock: `checking` state lands async, so a fast
   // double-click could fire two concurrent POSTs (ResultBar's busyRef pattern).
   const busyRef = useRef(false);
+  // Bumped whenever ANY review request starts (draft gate, as-is, refine) so
+  // the fetch paths supersede each other — without this, a slow draft-gate
+  // response could land after a fresh as-is verdict and silently replace it.
+  // Distinct from reviewGen: note edits bump reviewGen only, so an in-flight
+  // DRAFT verdict (which describes the draft, not the note) survives typing.
+  const reviewReq = useRef(0);
   const notePlaceholder = usePlaceholder("harness-note");
 
   const { output, status, error, isRunning, elapsedMs, run, refine, stop } = useAiTool({
@@ -52,12 +61,13 @@ export function HarnessBuilder() {
   const secs = Math.round(elapsedMs / 1000);
 
   // Gate the finished draft (deterministic + free, mirrors the ADR flow).
-  // Generation-guarded like the as-is path: a late draft-review response must
-  // not overwrite a verdict the user has since requested for other text.
+  // Request-generation-guarded like the as-is path: a late draft-review
+  // response must not overwrite a verdict the user has since requested.
   useEffect(() => {
     if (status !== "done" || !output.trim()) return;
     let cancelled = false;
-    const gen = reviewGen.current;
+    const req = ++reviewReq.current;
+    // (gateUnavailable is reset by every path that leads here: draft, refine, as-is.)
     fetch("/api/harness-review", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -65,13 +75,18 @@ export function HarnessBuilder() {
     })
       .then((r) => r.json())
       .then((d) => {
-        if (!cancelled && gen === reviewGen.current && d?.summary) {
+        if (cancelled || req !== reviewReq.current) return;
+        if (d?.summary) {
           setReview(d as HarnessReviewResult);
           setReviewedSource("draft");
+        } else {
+          setGateUnavailable(true);
         }
       })
       .catch(() => {
-        /* the draft is still shown; the gate just stays hidden */
+        // The draft is still shown; say the gate is unavailable rather than
+        // leaving an ambiguous blank where the verdict should be.
+        if (!cancelled && req === reviewReq.current) setGateUnavailable(true);
       });
     return () => {
       cancelled = true;
@@ -82,6 +97,7 @@ export function HarnessBuilder() {
     reviewGen.current++; // an in-flight as-is verdict must not pop up mid-draft
     setReview(null);
     setReviewedSource(null);
+    setGateUnavailable(false);
     await run(note);
   }
 
@@ -103,9 +119,16 @@ export function HarnessBuilder() {
     if (busyRef.current) return;
     busyRef.current = true;
     const gen = ++reviewGen.current;
+    const req = ++reviewReq.current;
+    // Snapshot the current verdict so a FAILED as-is check (413, network)
+    // doesn't permanently destroy a valid draft verdict — the gate effect only
+    // re-fires after another multi-minute model run.
+    const prevReview = review;
+    const prevSource = reviewedSource;
     setChecking(true);
     setReview(null);
     setReviewedSource(null);
+    setGateUnavailable(false);
     try {
       const res = await fetch("/api/harness-review", {
         method: "POST",
@@ -115,11 +138,15 @@ export function HarnessBuilder() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data?.error || "Couldn't review the design.");
       if (!data?.summary) throw new Error("Couldn't review the design.");
-      if (gen !== reviewGen.current) return; // the note changed mid-flight
+      if (gen !== reviewGen.current || req !== reviewReq.current) return; // superseded mid-flight
       setReview(data as HarnessReviewResult);
       setReviewedSource("pasted");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Couldn't review the design.");
+      if (gen === reviewGen.current && req === reviewReq.current) {
+        setReview(prevReview);
+        setReviewedSource(prevSource);
+      }
     } finally {
       busyRef.current = false;
       setChecking(false);
@@ -192,11 +219,13 @@ export function HarnessBuilder() {
         <div className="mt-3 space-y-3">
           <RefineRow
             onRefine={(instruction) => {
+              reviewReq.current++; // discard any in-flight verdict — a refine supersedes it
               setReview(null);
               setReviewedSource(null);
+              setGateUnavailable(false);
               refine(instruction);
             }}
-            busy={isRunning}
+            busy={isRunning || checking}
           />
           <ResultBar
             text={output}
@@ -205,6 +234,13 @@ export function HarnessBuilder() {
             noteTitleFallback="Harness design"
           />
         </div>
+      )}
+
+      {gateUnavailable && !review && output && status === "done" && (
+        <p className="mt-3 text-sm text-muted-foreground">
+          Coverage check unavailable for this draft — the review service didn&apos;t respond. The
+          draft itself is unaffected.
+        </p>
       )}
 
       {showPanel && (
@@ -218,6 +254,9 @@ export function HarnessBuilder() {
             </Badge>
             <span className="text-sm text-muted-foreground">
               {s.coreCovered}/{s.core} core · {s.covered}/{s.total} dimensions covered
+              {s.openQuestions > 0
+                ? ` · ${s.openQuestions} open question${s.openQuestions === 1 ? "" : "s"}`
+                : ""}
               {reviewedSource === "pasted" ? " · reviewed as-is (keyword scan)" : ""}
             </span>
           </div>
@@ -227,7 +266,13 @@ export function HarnessBuilder() {
               <div
                 key={c.id}
                 className="flex items-center gap-2 text-sm"
-                title={c.covered ? `Matched: ${c.hits.join(", ")}` : undefined}
+                title={
+                  c.covered
+                    ? `Matched: ${c.hits.join(", ")}`
+                    : c.hits.length > 0
+                      ? `Mentioned (${c.hits.join(", ")}) but not enough to count as designed`
+                      : undefined
+                }
               >
                 {c.covered ? (
                   <Check className="h-4 w-4 shrink-0 text-primary" />
