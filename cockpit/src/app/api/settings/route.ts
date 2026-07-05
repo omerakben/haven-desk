@@ -13,7 +13,7 @@ export async function GET(req: Request) {
   // the Smart Guide page): one Settings row lookup, NO engine probe. The full
   // shape below runs getEffectiveConfig + checkHealth — with the engine down
   // that rides a 3s timeout, which a flag read must never pay.
-  if (new URL(req.url).searchParams.get("lean") === "1") {
+  if (new URL(req.url, "http://n").searchParams.get("lean") === "1") {
     const s = await prisma.settings.findUnique({ where: { id: "singleton" } }).catch(() => null);
     return Response.json({
       hasOwuiKey: !!s?.owuiApiKey,

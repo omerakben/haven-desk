@@ -101,9 +101,13 @@ export function findLockedOverlaps(text: string, lockedValues: string[]): Sensit
     if (tokens.join(" ").length < MIN_LOCKED_OVERLAP) continue;
     // Whitespace-tolerant, case-insensitive literal match — offsets stay
     // valid against the RAW text (no normalization of the haystack).
-    const re = new RegExp(tokens.map(escapeRegExp).join("\\s+"), "i");
-    const m = re.exec(text);
-    if (m && m[0].length > 0) {
+    const re = new RegExp(tokens.map(escapeRegExp).join("\\s+"), "gi");
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(text)) !== null) {
+      if (m[0].length === 0) {
+        re.lastIndex++;
+        continue;
+      }
       raw.push({ start: m.index, end: m.index + m[0].length, kind: "locked-fact" });
     }
   }

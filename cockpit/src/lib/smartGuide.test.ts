@@ -71,6 +71,14 @@ describe("findLockedOverlaps", () => {
     expect(spans).toHaveLength(1);
   });
 
+  it("flags every repeated occurrence of the same locked fact", () => {
+    const value = "the settlement ceiling is $40k";
+    const text = `${value}. Please remember ${value}.`;
+    const spans = findLockedOverlaps(text, [value]);
+    expect(spans).toHaveLength(2);
+    expect(spans.map((s) => text.slice(s.start, s.end))).toEqual([value, value]);
+  });
+
   it("skips short locked values (noise) and non-matches", () => {
     expect(findLockedOverlaps("yes it is so", ["yes", "short"])).toEqual([]);
     expect(findLockedOverlaps("nothing relevant here at all", locked)).toEqual([]);

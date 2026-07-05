@@ -83,7 +83,7 @@ export function ResultBar({
         action: {
           label: "Open",
           onClick: () => {
-            window.location.href = "/tools/notes";
+            router.push("/tools/notes");
           },
         },
       });

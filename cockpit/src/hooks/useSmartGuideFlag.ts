@@ -22,7 +22,10 @@ function notify() {
 function fetchFlag(): Promise<void> {
   if (fetching) return fetching;
   const gen = ++generation;
-  fetching = fetch("/api/settings?lean=1")
+  fetching = fetch("/api/settings?lean=1", {
+    cache: "no-store",
+    signal: AbortSignal.timeout(5000),
+  })
     .then((r) => (r.ok ? r.json() : null))
     .then((d: { smartGuideEnabled?: boolean } | null) => {
       if (gen !== generation) return;
