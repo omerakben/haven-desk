@@ -175,7 +175,18 @@ export const HARNESS_DIMENSIONS: HarnessDimension[] = [
       "headless brows*",
       "headless chrome",
     ],
-    weakSignals: ["bash", "shell", "terminal", "filesystem", "file system", "repo*", "workspace*"],
+    // "repo" is deliberately not a prefix wildcard: `repo*` matched "reports".
+    weakSignals: [
+      "bash",
+      "shell",
+      "terminal",
+      "filesystem",
+      "file system",
+      "repo",
+      "repos",
+      "repositor*",
+      "workspace*",
+    ],
     sources: [
       "openai-harness-engineering",
       "anthropic-harness-design",
@@ -431,7 +442,7 @@ const DIMENSION_MATCHERS = HARNESS_DIMENSIONS.map((d) => ({
   weak: d.weakSignals.map((s) => ({ signal: s, regex: signalToRegex(s) })),
 }));
 
-const OPEN_QUESTION = /open question:/gi;
+const OPEN_QUESTION = /\bopen question:/gi;
 
 // Exact `## <dimension title>` heading lines, for stripping before the signal
 // scan: the titles themselves contain signal words ("Stopping conditions &
@@ -448,7 +459,19 @@ function parseSections(doc: string): { title: string; body: string }[] {
   const sections: { title: string; body: string }[] = [];
   const lines = doc.split("\n");
   let current: { title: string; body: string[] } | null = null;
+  let inFence = false;
   for (const line of lines) {
+    // A heading inside a code fence is sample text, not structure (the same
+    // fence-awareness adrLint applies to its required-section scan).
+    if (/^\s*(```|~~~)/.test(line)) {
+      inFence = !inFence;
+      if (current) current.body.push(line);
+      continue;
+    }
+    if (inFence) {
+      if (current) current.body.push(line);
+      continue;
+    }
     const h = /^##\s+(.+?)\s*$/.exec(line);
     if (h) {
       if (current) sections.push({ title: current.title, body: current.body.join("\n") });

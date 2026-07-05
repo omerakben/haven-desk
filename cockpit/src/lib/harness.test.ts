@@ -263,6 +263,20 @@ describe("reviewHarness", () => {
     expect(sub.checks.find((c) => c.id === "context-management")!.covered).toBe(true);
   });
 
+  it("common-word lookalikes don't hit prefix wildcards ('reports' is not a repo)", () => {
+    const r = reviewHarness(
+      "Admins can download usage reports from the Google Workspace console."
+    );
+    expect(r.checks.find((c) => c.id === "tool-surface")!.covered).toBe(false);
+  });
+
+  it("a heading inside a code fence is sample text, not a section", () => {
+    const fenced =
+      "Example template:\n```\n## Durable state & resumability\n- fill this in\n```\nNothing decided yet.";
+    const r = reviewHarness(fenced);
+    expect(r.checks.find((c) => c.id === "state-and-resumability")!.covered).toBe(false);
+  });
+
   it("counts Open question: bullets so a structurally-complete draft reads honestly", () => {
     expect(reviewHarness(FULL).summary.openQuestions).toBe(0);
     const undecided =

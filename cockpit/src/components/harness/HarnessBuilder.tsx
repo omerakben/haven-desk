@@ -125,6 +125,7 @@ export function HarnessBuilder() {
     // re-fires after another multi-minute model run.
     const prevReview = review;
     const prevSource = reviewedSource;
+    const prevGateUnavailable = gateUnavailable;
     setChecking(true);
     setReview(null);
     setReviewedSource(null);
@@ -146,6 +147,7 @@ export function HarnessBuilder() {
       if (gen === reviewGen.current && req === reviewReq.current) {
         setReview(prevReview);
         setReviewedSource(prevSource);
+        setGateUnavailable(prevGateUnavailable);
       }
     } finally {
       busyRef.current = false;
