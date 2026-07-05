@@ -69,6 +69,11 @@ export const MANUAL: Record<string, ManualEntry> = {
     howTo: "Install a workflow pack to add ready-made templates, facts, and tasks for a job — like Small Business Ops.",
     examples: ["Install Small Business Ops"],
   },
+  "/tools/harness-builder": {
+    howTo:
+      "Describe an agentic AI system (its job, model, tools, autonomy) and get a harness design spec drafted by the local model, then reviewed against the published playbook from OpenAI, Anthropic, and LangChain — gaps show the design questions to answer. Paste an existing design and 'Review as-is' checks it with no model call.",
+    examples: ["Design a harness for a nightly triage agent", "Review my agent's design for gaps"],
+  },
   "/tools/activity": {
     howTo: "A timeline of what happened — creates, AI runs, deletes.",
     examples: ["See what you added today"],

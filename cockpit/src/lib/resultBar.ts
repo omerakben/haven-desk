@@ -11,6 +11,7 @@ export type ResultBarSurface =
   | "template-runner"
   | "image"
   | "refine"
+  | "harness"
   | "note";
 
 export type ResultBarButtons = {
@@ -54,6 +55,11 @@ export function resultBarButtons(
     case "image":
       return { note: true, tasks: true, email: true, biggerAi: true };
     case "refine":
+      return { note: true, tasks: true, email: false, biggerAi: true };
+    case "harness":
+      // A harness spec is a build plan: tasks are the natural next step, and
+      // "Ask a bigger AI" is the real workflow (design locally, carry the spec
+      // to the frontier agent that implements it). Emailing a spec is not.
       return { note: true, tasks: true, email: false, biggerAi: true };
     case "note":
       // A saved note already is a note; and notes are a library, not a result

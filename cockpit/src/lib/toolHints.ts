@@ -27,6 +27,8 @@ const STATIC_DEFAULTS: Record<string, string> = {
   "api-contract": 'e.g. "An endpoint to list a project\'s invoices with filtering by status, plus fetching one invoice by id" — or paste an openapi: 3.1.0 document',
   "email-brief": "e.g. Ask for a 2-day extension on the report, apologize for the delay, propose Thursday.",
   "adr-note": "Describe the decision: the problem, the options you weighed, what you picked and why…",
+  "harness-note":
+    "Describe the agent system: its job, the model(s), tools, autonomy, and where it runs — e.g. “A nightly agent on Gemma 12B that triages the support inbox, drafts replies, and files tasks…”",
   "memory-relevance-preview": "e.g. Write a Gherkin scenario for a tax-exempt POS sale",
 };
 
