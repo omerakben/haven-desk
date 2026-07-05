@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ERROR_SENTINEL } from "@/lib/ai/sentinel";
+import { beginEngineRun, endEngineRun, markEngineFirstToken } from "@/lib/engineActivity";
 
 export type WizardMessage = { role: "user" | "assistant"; content: string };
 
@@ -56,6 +57,8 @@ export function useWizardChat() {
       timerRef.current = setInterval(() => setElapsedMs(Date.now() - startedAt), 250);
       const ctrl = new AbortController();
       abortRef.current = ctrl;
+      // Same epoch as the local timer, so the Engine chip agrees on seconds.
+      const runId = beginEngineRun(startedAt);
       try {
         const res = await fetch("/api/wizard", {
           method: "POST",
@@ -79,6 +82,7 @@ export function useWizardChat() {
         while (true) {
           const { done, value } = await reader.read();
           if (done) break;
+          markEngineFirstToken(runId);
           acc += decoder.decode(value, { stream: true });
           if (acc.includes(ERROR_SENTINEL)) {
             const [textPart, err] = acc.split(ERROR_SENTINEL);
@@ -92,6 +96,7 @@ export function useWizardChat() {
           setError(e instanceof Error ? e.message : "Something went wrong");
         }
       } finally {
+        endEngineRun(runId);
         setStreaming(false);
         abortRef.current = null;
         if (timerRef.current) {

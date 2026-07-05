@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ERROR_SENTINEL } from "@/lib/ai/sentinel";
+import { beginEngineRun, endEngineRun, markEngineFirstToken } from "@/lib/engineActivity";
 
 export type AiToolStatus = "idle" | "streaming" | "done" | "error";
 
@@ -61,6 +62,9 @@ export function useAiTool({ endpoint, buildBody }: UseAiToolOptions): UseAiToolR
     timerRef.current = setInterval(() => setElapsedMs(Date.now() - startedAt), 250);
     const ctrl = new AbortController();
     abortRef.current = ctrl;
+    // Same epoch as the local timer, so the Engine chip and the per-tool
+    // "Running… 12s" text render the same integer.
+    const runId = beginEngineRun(startedAt);
     try {
       const res = await fetch(url, {
         method: "POST",
@@ -87,6 +91,7 @@ export function useAiTool({ endpoint, buildBody }: UseAiToolOptions): UseAiToolR
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
+        markEngineFirstToken(runId);
         acc += decoder.decode(value, { stream: true });
         // The server may inject an in-band error after partial output.
         if (acc.includes(ERROR_SENTINEL)) {
@@ -107,6 +112,7 @@ export function useAiTool({ endpoint, buildBody }: UseAiToolOptions): UseAiToolR
       setStatus("error");
       return false;
     } finally {
+      endEngineRun(runId);
       abortRef.current = null;
       if (timerRef.current) {
         clearInterval(timerRef.current);

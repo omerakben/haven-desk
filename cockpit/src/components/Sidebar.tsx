@@ -5,6 +5,7 @@ import { getActiveProjectId } from "@/lib/project";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { ProjectSwitcher } from "@/components/ProjectSwitcher";
 import { CommandHint } from "@/components/CommandHint";
+import { EngineChip } from "@/components/EngineChip";
 import { SidebarNav } from "@/components/SidebarNav";
 import { MobileSidebar } from "@/components/MobileSidebar";
 
@@ -41,21 +42,30 @@ export default async function Sidebar() {
       <div className="flex-1 overflow-y-auto px-3 pb-3">
         <SidebarNav />
       </div>
-
-      <div className="border-t border-border px-4 py-3 text-xs text-muted-foreground">
-        Powered by local Gemma 4
-      </div>
     </>
   );
 
   return (
     <>
-      <MobileSidebar>{content}</MobileSidebar>
+      {/* On mobile the chip lives in the always-visible top bar, NOT inside
+          the drawer — so engine state is readable without opening the menu,
+          and the chip's popover never nests inside the drawer's modal Dialog. */}
+      <MobileSidebar statusSlot={<EngineChip />}>
+        {content}
+        <div className="border-t border-border px-4 py-3 text-xs text-muted-foreground">
+          Powered by local Gemma 4
+        </div>
+      </MobileSidebar>
       <aside
         aria-label="Sidebar"
         className="hidden w-60 shrink-0 flex-col border-r border-border/70 glass md:flex"
       >
         {content}
+        {/* The chip replaces the static "Powered by local Gemma 4" line here;
+            that privacy phrase now lives inside the chip's panel. */}
+        <div className="border-t border-border px-3 py-2.5">
+          <EngineChip className="w-full" />
+        </div>
       </aside>
     </>
   );
