@@ -1,0 +1,1734 @@
+ ▐▛███▜▌   Claude Code v2.1.201
+▝▜█████▛▘  Fable 5 · Claude Max
+  ▘▘ ▝▝    ~/Projects/haven-desk/dace
+
+ ▎ Fable 5 is back.
+ ▎ Until July 7, you can use up to 50% of your plan's weekly usage limit on Fable 5. If you hit your limit, you can continue on Fable 5 with usage credits. Fable 5 draws down usage faster than Opus 4.8. Learn more
+
+❯ /effort                                                                       
+  ⎿  Set effort level to ultracode (this session only): xhigh + dynamic workflow
+     orchestration
+
+❯ /login                                                                        
+  ⎿  Login successful
+
+❯ /model                                                                        
+  ⎿  Set model to Fable 5 and saved as your default for new sessions
+
+❯ /goal Continue to the existing master plan. Review the existing PRs and       
+organize your agents and skills and tools, whatever you need, and you can feel  
+free to use you as a fable, organized it, maestro, it advised, opus, sonnet,    
+and Codex agents. As much as possible, finish the Haven desk master plan, and   
+I'm giving you the full right to do so. If you need anything, you can ping me   
+on my phone and notification. I will be following you. Otherwise, you can       
+continue as a fable, and you are doing a great job. Keep continuing this,       
+excellent.                                                                      
+/Users/ozzy-mac/Projects/haven-desk/dace/docs/haven-desk-master-plan.md         
+/workflow /agents /skills /plugin                                               
+  ⎿  Goal set: Continue to the existing master plan. Review the existing PRs and
+     organize your agents and skills and tools, whatever you need, and you can
+     feel free to use you as a fable, organized it, maestro, it advised, opus,
+     sonnet, and Codex agents. As much as possible, finish the Haven desk master
+     plan, and I'm giving you the full right to do so. If you need anything, you
+     can ping me on my phone and notification. I will be following you.
+     Otherwise, you can continue as a fable, and you are doing a great job. Keep
+     continuing this, excellent.
+     /Users/ozzy-mac/Projects/haven-desk/dace/docs/haven-desk-master-plan.md
+     /workflow /agents /skills /plugin
+
+  Thought for 13s (ctrl+o to expand)
+
+⏺ Goal acknowledged: continue the Haven Desk master plan autonomously — review
+  open PRs, organize the agent/skill toolbox, and ship as much of the plan as
+  possible, with builder/verifier separation (Codex + Claude) and full gates on
+  every batch.
+
+  First I'll gather state: the master plan, open PRs, and the current git/branch
+  situation.
+
+  Thought for 1m 24s, read 1 file, ran 9 shell commands (ctrl+o to expand)
+
+  Thought for 23s, ran 2 shell commands (ctrl+o to expand)
+
+  Thought for 5s, read 3 files (ctrl+o to expand)
+
+⏺ Now the shell and the run-state hook, plus where HealthBanner is mounted
+  today.
+
+  Thought for 1m 45s, read 4 files, listed 1 directory, ran 1 shell command (ctrl+o to expand)
+⏺ All context gathered. Now the design brief, debated with Codex before building
+  (the standing debate-first rule). I'll dispatch Codex as design partner in
+  the background and set up the feature branch meanwhile.
+
+⏺ agent-codex:codex-researcher(Codex design debate: Engine Weather chip)
+  ⎿  Backgrounded agent (↓ to manage · ctrl+o to expand)
+
+  Thought for 2m 10s, read 2 files, listed 1 directory, ran 3 shell commands (ctrl+o to expand)
+
+⏺ Write(cockpit/src/lib/engineStatus.test.ts)
+  ⎿  Wrote 136 lines to cockpit/src/lib/engineStatus.test.ts
+      1 import { describe, expect, it } from "vitest";
+      2 
+      3 import {
+      4   WARMING_THRESHOLD_MS,
+      5   describeEngine,
+      6   tierBlurb,
+      7   tierForModel,
+      8   type EngineStatusInput,
+      9 } from "./engineStatus";
+     … +141 lines (ctrl+o to expand)
+
+⏺ Write(cockpit/src/lib/engineActivity.test.ts)
+  ⎿  Wrote 76 lines to cockpit/src/lib/engineActivity.test.ts
+       1 import { beforeEach, describe, expect, it, vi } from "vitest";
+       2 
+       3 import {
+       4   __resetEngineActivityForTest,
+       5   beginEngineRun,
+       6   endEngineRun,
+       7   getEngineActivity,
+       8   markEngineFirstToken,
+       9   subscribeEngineActivity,
+      10 } from "./engineActivity";
+     … +72 lines (ctrl+o to expand)
+
+  Thought for 5s, ran 1 shell command (ctrl+o to expand)
+
+⏺ Write(cockpit/src/lib/engineStatus.ts)
+  ⎿  Wrote 86 lines to cockpit/src/lib/engineStatus.ts
+       1 // Pure state matrix for the Engine Weather chip: turns raw heal
+       2 // activity into the plain-language status a non-technical user 
+         reads. The
+         RAM numbers,
+       4 // no "Ollama") — success measure 7 of the master plan; the drif
+       5 // engineStatus.test.ts sweeps the whole input space for leaks. 
+         Raw tags and
+       7 
+       8 import { PRESET_BY_TAG } from "@/lib/models";
+      10 export type EngineTier = "fast" | "thorough" | null;
+     … +103 lines (ctrl+o to expand)
+
+⏺ Write(cockpit/src/lib/engineActivity.ts)
+  ⎿  Wrote 80 lines to cockpit/src/lib/engineActivity.ts
+       1 // Module-level run-activity store for the Engine Weather chip (
+       2 // useToolHints/usePersisted): the streaming hooks publish begin
+         /first-token/end
+         . Pure JS with
+       4 // no React import so the vitest node environment can exercise i
+       5 
+       6 export type EngineActivityPhase = "idle" | "waiting" | "streamin
+       7 
+       8 export type EngineActivitySnapshot = {
+      10   /** Epoch ms of the displayed run's start; null when idle. */
+     … +84 lines (ctrl+o to expand)
+
+  Thought for 1m 7s, read 1 file, ran 1 shell command (ctrl+o to expand)
+
+⏺ Same shape. Writing the health store and the chip:
+
+⏺ Write(cockpit/src/hooks/useEngineHealth.ts)
+  ⎿  Wrote 75 lines to cockpit/src/hooks/useEngineHealth.ts
+       1 "use client";
+       3 import { useSyncExternalStore } from "react";
+       4 
+       5 import type { Health } from "@/lib/health";
+       7 // One shared /api/health poller per page, however many componen
+         ts subscribe
+         r — and the
+       9 // HealthBanner adds a third on home/settings; before this store
+          each ran its
+         d.
+     … +74 lines (ctrl+o to expand)
+
+⏺ Write(cockpit/src/components/EngineChip.tsx)
+  ⎿  Wrote 138 lines to cockpit/src/components/EngineChip.tsx
+       1 "use client";
+       2 
+       3 import { useEffect, useState, useSyncExternalStore } from "react
+         ";
+       4 import { ChevronDown, ChevronRight } from "lucide-react";
+       6 import {
+       7   DropdownMenu,
+       8   DropdownMenuContent,
+       9   DropdownMenuTrigger,
+      10 } from "@/components/ui/dropdown-menu";
+     … +154 lines (ctrl+o to expand)
+
+⏺ Agent "Codex design debate: Engine Weather chip" finished · 4m 48s
+
+  Thought for 3m 57s, searched for 2 patterns, ran 2 shell commands (ctrl+o to expand)
+
+⏺ Now applying the full reconciled design. First the pure core updates (tests
+  updated first, TDD):
+
+⏺ Write(cockpit/src/lib/engineStatus.test.ts)
+  ⎿  Added 82 lines, removed 18 lines
+       1  import { describe, expect, it } from "vitest";
+       2  
+       3  import {
+       4 +  ENGINE_DOWN_FIX,                                             
+       5    WARMING_THRESHOLD_MS,
+       6    describeEngine,
+       7 +  modelMissingFix,                                             
+       8    tierBlurb,
+       9    tierForModel,
+      10    type EngineStatusInput,
+     ...
+      56      expect(describeEngine({ ...base, tier: null })).toEqual({ s
+          tate: "ready", label: "Ready" });
+      57    });
+      58  
+      57 -  it("shows Off when the engine is down and idle", () => {     
+      59 +  it("shows Not running when the engine is down and idle", () =
+         +> {                                                            
+      60      const s = describeEngine({ ...base, health: "ollama_down" }
+          );
+      61      expect(s.state).toBe("offline");
+      60 -    expect(s.label).toBe("Off");                               
+      62 +    expect(s.label).toBe("Not running");                       
+      63    });
+      64  
+      65    it("shows Needs setup when the model is not pulled", () => {
+     ...
+       74      expect(s.label).toBe("Thinking…");
+       75    });
+       76  
+       75 -  it("reads a long wait for the first token as Warming up", ()
+          - => {                                                         
+       77 +  it("reads a long first-token wait as Warming up when residen
+          +cy is unknown", () => {                                       
+       78      const s = describeEngine({
+       79        ...base,
+       80        activity: "waiting",
+       79 -      elapsedMs: WARMING_THRESHOLD_MS + 100,                  
+       81 +      elapsedMs: WARMING_THRESHOLD_MS + 1100,                 
+       82      });
+       83      expect(s.state).toBe("warming");
+       82 -    expect(s.label).toBe(`Warming up… ${Math.floor((WARMING_TH
+          -RESHOLD_MS + 100) / 1000)}s`);                                
+       84 +    expect(s.label).toBe(`Warming up… ${Math.floor((WARMING_TH
+          +RESHOLD_MS + 1100) / 1000)}s`);                               
+       85    });
+       86  
+       87 +  it("reads a long first-token wait as Warming up when the mod
+          +el is NOT resident", () => {                                  
+       88 +    const s = describeEngine({                                
+       89 +      ...base,                                                
+       90 +      activity: "waiting",                                    
+       91 +      elapsedMs: WARMING_THRESHOLD_MS + 500,                  
+       92 +      modelLoaded: false,                                     
+       93 +    });                                                       
+       94 +    expect(s.state).toBe("warming");                          
+       95 +  });                                                         
+       96 +                                                              
+       97 +  it("stays on Thinking past the threshold when the model IS r
+          +esident", () => {                                             
+       98 +    // A resident model that hasn't emitted a token yet is cru
+          +nching the                                                    
+       99 +    // prompt, not cold-loading — saying "Warming up" there wo
+          +uld be false.                                                 
+      100 +    const s = describeEngine({                                
+      101 +      ...base,                                                
+      102 +      activity: "waiting",                                    
+      103 +      elapsedMs: WARMING_THRESHOLD_MS + 500,                  
+      104 +      modelLoaded: true,                                      
+      105 +    });                                                       
+      106 +    expect(s.state).toBe("thinking");                         
+      107 +    expect(s.label).toBe(`Thinking… ${Math.floor((WARMING_THRE
+          +SHOLD_MS + 500) / 1000)}s`);                                  
+      108 +  });                                                         
+      109 +                                                              
+      110 +  it("treats the threshold boundary exactly", () => {         
+      111 +    expect(                                                   
+      112 +      describeEngine({ ...base, activity: "waiting", elapsedMs
+          +: WARMING_THRESHOLD_MS - 1 }).state                           
+      113 +    ).toBe("thinking");                                       
+      114 +    expect(                                                   
+      115 +      describeEngine({ ...base, activity: "waiting", elapsedMs
+          +: WARMING_THRESHOLD_MS }).state                               
+      116 +    ).toBe("warming");                                        
+      117 +  });                                                         
+      118 +                                                              
+      119    it("counts seconds while streaming", () => {
+      120      expect(describeEngine({ ...base, activity: "streaming", el
+           apsedMs: 6400 })).toEqual({
+      121        state: "thinking",
+     ...
+      129      );
+      130    });
+      131  
+      132 +  it("never shows the tier prefix on busy states", () => {    
+      133 +    // Per-tool model overrides (qaModel, visionModel) mean th
+          +e chip cannot                                                 
+      134 +    // attribute a live run to the default tier — so busy labe
+          +ls carry none.                                                
+      135 +    for (const activity of ["waiting", "streaming"] as const) 
+          +{                                                             
+      136 +      for (const elapsedMs of [0, 900, WARMING_THRESHOLD_MS + 
+          +2000]) {                                                      
+      137 +        const { label } = describeEngine({ ...base, tier: "tho
+          +rough", activity, elapsedMs });                               
+      138 +        expect(label).not.toMatch(/fast|thorough/i);          
+      139 +      }                                                       
+      140 +    }                                                         
+      141 +  });                                                         
+      142 +                                                              
+      143    it("lets a live run win over a stale non-ok health poll", ()
+            => {
+       99 -    // The activity signal is more current than the 15s poll; 
+          -both self-correct.                                            
+      100 -    const s = describeEngine({                                
+      101 -      ...base,                                                
+      102 -      health: "ollama_down",                                  
+      103 -      activity: "streaming",                                  
+      104 -      elapsedMs: 3000,                                        
+      105 -    });                                                       
+      144 +    // The activity signal is fresher than the 15s poll; both 
+          +self-correct.                                                 
+      145 +    // (Also the correct answer when the DEFAULT model is miss
+          +ing but a                                                     
+      146 +    // per-tool override model is present and running.)       
+      147 +    for (const health of ["ollama_down", "model_missing"] as c
+          +onst) {                                                       
+      148 +      const s = describeEngine({ ...base, health, activity: "s
+          +treaming", elapsedMs: 3000 });                                
+      149 +      expect(s.state).toBe("thinking");                       
+      150 +    }                                                         
+      151 +  });                                                         
+      152 +                                                              
+      153 +  it("shows activity even before the first health poll lands",
+          + () => {                                                      
+      154 +    const s = describeEngine({ ...base, health: "unknown", act
+          +ivity: "waiting", elapsedMs: 500 });                          
+      155      expect(s.state).toBe("thinking");
+      156    });
+      157  
+     ...
+      161      const healths = ["unknown", "ok", "ollama_down", "model_mi
+           ssing"] as const;
+      162      const tiers = ["fast", "thorough", null] as const;
+      163      const activities = ["idle", "waiting", "streaming"] as con
+           st;
+      164 +    const loaded = [undefined, true, false];                  
+      165      const elapsed = [0, 400, 1200, WARMING_THRESHOLD_MS + 500,
+            41000];
+      166      for (const health of healths)
+      167        for (const tier of tiers)
+      168          for (const activity of activities)
+      119 -          for (const elapsedMs of elapsed) {                  
+      120 -            const { label } = describeEngine({ health, tier, a
+          -ctivity, elapsedMs });                                        
+      121 -            expect(label).not.toMatch(/ollama|gemma|mlx|gguf/i
+          -);                                                            
+      122 -            expect(label).not.toMatch(/\d+\s?gb/i);           
+      123 -            expect(label).not.toMatch(/:\w*\d/); // tag-shaped
+          - tokens like :e4b / :12b                                      
+      124 -          }                                                   
+      169 +          for (const modelLoaded of loaded)                   
+      170 +            for (const elapsedMs of elapsed) {                
+      171 +              const { label } = describeEngine({ health, tier,
+          + activity, elapsedMs, modelLoaded });                         
+      172 +              expect(label).not.toMatch(/ollama|gemma|mlx|gguf
+          +/i);                                                          
+      173 +              expect(label).not.toMatch(/\d+\s?gb/i);         
+      174 +              expect(label).not.toMatch(/:\w*\d/); // tag-shap
+          +ed tokens like :e4b / :12b                                    
+      175 +            }                                                 
+      176    });
+      177  });
+      178  
+     ...
+      185      }
+      186    });
+      187  });
+      188 +                                                              
+      189 +describe("shared fix copy", () => {                           
+      190 +  it("keeps the engine-down instruction in one place", () => {
+      191 +    expect(ENGINE_DOWN_FIX).toContain("open -a Ollama");      
+      192 +    expect(ENGINE_DOWN_FIX).toContain("Start menu");          
+      193 +  });                                                         
+      194 +                                                              
+      195 +  it("names the exact pull command for a missing model", () =>
+          + {                                                            
+      196 +    expect(modelMissingFix("gemma4:e4b")).toBe(               
+      197 +      'Model "gemma4:e4b" isn\'t pulled. Run: ollama pull gemm
+          +a4:e4b'                                                       
+      198 +    );                                                        
+      199 +  });                                                         
+      200 +});                                                           
+
+⏺ Write(cockpit/src/lib/engineActivity.test.ts)
+  ⎿  Added 43 lines, removed 2 lines
+       6    endEngineRun,
+       7    getEngineActivity,
+       8    markEngineFirstToken,
+       9 +  registerEngineActivityRefresh,                               
+      10    subscribeEngineActivity,
+      11 +  trackEngineCall,                                             
+      12  } from "./engineActivity";
+      13  
+      14  beforeEach(() => {
+     ...
+      33      expect(getEngineActivity()).toEqual({ phase: "idle", starte
+          dAt: null });
+      34    });
+      35  
+      36 +  it("uses the caller's start epoch so chip and per-tool timers
+         + agree", () => {                                               
+      37 +    const startedAt = 1_700_000_000_000;                       
+      38 +    const id = beginEngineRun(startedAt);                      
+      39 +    expect(getEngineActivity().startedAt).toBe(startedAt);     
+      40 +    endEngineRun(id);                                          
+      41 +  });                                                          
+      42 +                                                               
+      43    it("surfaces the earliest active run when several overlap", (
+          ) => {
+      35 -    const a = beginEngineRun();                                
+      36 -    const b = beginEngineRun();                                
+      44 +    const a = beginEngineRun(1000);                            
+      45 +    const b = beginEngineRun(2000);                            
+      46      markEngineFirstToken(b);
+      47      // A is older and still waiting — it wins the display.
+      48      expect(getEngineActivity().phase).toBe("waiting");
+     ...
+       82      beginEngineRun();
+       83      expect(spy).toHaveBeenCalledTimes(3);
+       84    });
+       85 +                                                              
+       86 +  it("fires the registered refresh callback on begin and end, 
+          +not first token", () => {                                     
+       87 +    // The health store registers here so run edges re-poll /a
+          +pi/health —                                                   
+       88 +    // fresher residency for the warming decision, and an engi
+          +ne that died                                                  
+       89 +    // mid-run shows up in seconds instead of at the next 15s 
+          +tick.                                                         
+       90 +    const refresh = vi.fn();                                  
+       91 +    registerEngineActivityRefresh(refresh);                   
+       92 +    const id = beginEngineRun();                              
+       93 +    expect(refresh).toHaveBeenCalledTimes(1);                 
+       94 +    markEngineFirstToken(id);                                 
+       95 +    expect(refresh).toHaveBeenCalledTimes(1);                 
+       96 +    endEngineRun(id);                                         
+       97 +    expect(refresh).toHaveBeenCalledTimes(2);                 
+       98 +  });                                                         
+       99 +                                                              
+      100 +  describe("trackEngineCall", () => {                         
+      101 +    it("wraps a one-shot promise as waiting → idle on success"
+          +, async () => {                                               
+      102 +      let resolve!: (v: string) => void;                      
+      103 +      const p = trackEngineCall(new Promise<string>((r) => (re
+          +solve = r)));                                                 
+      104 +      expect(getEngineActivity().phase).toBe("waiting");      
+      105 +      resolve("done");                                        
+      106 +      await expect(p).resolves.toBe("done");                  
+      107 +      expect(getEngineActivity().phase).toBe("idle");         
+      108 +    });                                                       
+      109 +                                                              
+      110 +    it("ends the run and rethrows on failure", async () => {  
+      111 +      const boom = new Error("boom");                         
+      112 +      const p = trackEngineCall(Promise.reject(boom));        
+      113 +      await expect(p).rejects.toBe(boom);                     
+      114 +      expect(getEngineActivity().phase).toBe("idle");         
+      115 +    });                                                       
+      116 +  });                                                         
+      117  });
+
+⏺ Now the implementations to match:
+
+⏺ Write(cockpit/src/lib/engineStatus.ts)
+  ⎿  Added 35 lines, removed 12 lines
+       5  // engineStatus.test.ts sweeps the whole input space for leaks.
+           Raw tags and
+       6  // RAM hints belong ONLY behind the chip's Advanced expander.
+       7  
+       8 -import { PRESET_BY_TAG } from "@/lib/models";                  
+       8 +import { PRESET_BY_TAG, isEmbeddingTag } from "@/lib/models";  
+       9  
+      10  export type EngineTier = "fast" | "thorough" | null;
+      11  export type EngineActivityPhase = "idle" | "waiting" | "streami
+          ng";
+     ...
+      24    activity: EngineActivityPhase;
+      25    /** Milliseconds since the active run started; ignored when i
+          dle. */
+      26    elapsedMs: number;
+      27 +  /**                                                          
+      28 +   * Whether the default chat model is resident in engine memor
+         +y (from the                                                    
+      29 +   * health poll's /api/ps probe). true = a long first-token wa
+         +it is prompt                                                   
+      30 +   * crunching, not a cold load. undefined (older payload, prob
+         +e failed) falls                                                
+      31 +   * back to time-only warming.                                
+      32 +   */                                                          
+      33 +  modelLoaded?: boolean;                                       
+      34  };
+      35  
+      36  export type EngineStatus = {
+     ...
+      40  };
+      41  
+      42  // No first token after this long reads as a cold model load ("
+          Warming up")
+      36 -// rather than ordinary thinking. A warm model answers well und
+         -er this; a 12B                                                 
+      37 -// cold start takes tens of seconds. Deliberately a proxy, not 
+         -an /api/ps                                                     
+      38 -// probe — honest enough, and it needs no extra server surface.
+      39 -export const WARMING_THRESHOLD_MS = 2500;                      
+      43 +// rather than ordinary thinking — unless the residency probe s
+         +ays the model                                                  
+      44 +// is already in memory. Health-gate + memory-embed pre-work on
+         + a warm model                                                  
+      45 +// can eat a couple of seconds before the first token, so this 
+         +errs high.                                                     
+      46 +export const WARMING_THRESHOLD_MS = 4000;                      
+      47  
+      48 +// ── Shared fix copy ─────────────────────────────────────────
+         +─────────────────                                              
+      49 +// One source for the "engine down" / "model missing" instructi
+         +ons consumed by                                                
+      50 +// the chip panel, the HealthBanner, and the 503 route guard — 
+         +three surfaces                                                 
+      51 +// that had already started to drift apart before this constant
+         + existed.                                                      
+      52 +                                                               
+      53 +export const ENGINE_DOWN_FIX =                                 
+      54 +  "Ollama isn't running. Start the Ollama app (macOS: open -a O
+         +llama · Windows: launch Ollama from the Start menu)";          
+      55 +                                                               
+      56 +export function modelMissingFix(model: string): string {       
+      57 +  return `Model "${model}" isn't pulled. Run: ollama pull ${mod
+         +el}`;                                                          
+      58 +}                                                              
+      59 +                                                               
+      60  /** Map a configured model tag to its plain speed tier via the 
+          curated presets. */
+      61  export function tierForModel(tag: string | null | undefined): E
+          ngineTier {
+      43 -  if (!tag) return null;                                       
+      62 +  if (!tag || isEmbeddingTag(tag)) return null;                
+      63    const preset = PRESET_BY_TAG[tag] ?? PRESET_BY_TAG[tag.replac
+          e(/:latest$/, "")];
+      64    if (!preset) return null;
+      65    if (preset.tier === "quality") return "thorough";
+      66    if (preset.tier === "light" || preset.tier === "ultra-light")
+           return "fast";
+      48 -  return null; // embedding models never chat                  
+      67 +  return null; // embedding presets never chat                 
+      68  }
+      69  
+      70  const TIER_LABEL: Record<Exclude<EngineTier, null>, string> = {
+     ...
+       84  }
+       85  
+       86  export function describeEngine(input: EngineStatusInput): Engi
+           neStatus {
+       68 -  const { health, tier, activity, elapsedMs } = input;        
+       87 +  const { health, tier, activity, elapsedMs, modelLoaded } = i
+          +nput;                                                         
+       88  
+       89    // A live run is a fresher signal than the 15s health poll: 
+           if a request is
+       71 -  // actually in flight, show it. Both directions self-correct
+          - — a run against                                              
+       72 -  // a dead engine errors out in seconds and the health state 
+          -takes over.                                                   
+       90 +  // actually in flight, narrate it. Both directions self-corr
+          +ect — a run                                                   
+       91 +  // against a dead engine errors out in seconds and the healt
+          +h state takes                                                 
+       92 +  // over (the run edges also trigger an immediate re-poll). T
+          +his is also the                                               
+       93 +  // right answer when the DEFAULT model is missing but a per-
+          +tool override                                                 
+       94 +  // (qaModel, visionModel) is present and running. Busy label
+          +s never carry                                                 
+       95 +  // the tier prefix: an override run can't be attributed to t
+          +he default tier.                                              
+       96    if (activity !== "idle") {
+       74 -    if (activity === "waiting" && elapsedMs >= WARMING_THRESHO
+          -LD_MS) {                                                      
+       97 +    if (activity === "waiting" && elapsedMs >= WARMING_THRESHO
+          +LD_MS && modelLoaded !== true) {                              
+       98        return { state: "warming", label: `Warming up…${seconds(
+           elapsedMs)}` };
+       99      }
+      100      return { state: "thinking", label: `Thinking…${seconds(ela
+           psedMs)}` };
+      101    }
+      102  
+      103    if (health === "unknown") return { state: "checking", label:
+            "Checking…" };
+       81 -  if (health === "ollama_down") return { state: "offline", lab
+          -el: "Off" };                                                  
+      104 +  if (health === "ollama_down") return { state: "offline", lab
+          +el: "Not running" };                                          
+      105    if (health === "model_missing") return { state: "needs-setup
+           ", label: "Needs setup" };
+      106  
+      107    const prefix = tier ? `${TIER_LABEL[tier]} · ` : "";
+
+⏺ Write(cockpit/src/lib/engineActivity.ts)
+  ⎿  Added 35 lines, removed 3 lines
+       2  // useToolHints/usePersisted): the streaming hooks publish begi
+          n/first-token/end
+       3  // events here, and the chip subscribes via useSyncExternalStor
+          e. Pure JS with
+       4  // no React import so the vitest node environment can exercise 
+          it directly.
+       5 +//                                                             
+       6 +// Coverage is deliberately not 100%: the streaming hooks (useA
+         +iTool, wizard,                                                 
+       7 +// refine) and the QA pipeline's model calls publish here; shor
+         +t one-shot calls                                               
+       8 +// (quick-add, palette ask) don't — their sub-second busy state
+         + isn't worth the                                               
+       9 +// wiring, and the chip exists for the long waits.             
+      10  
+      11  export type EngineActivityPhase = "idle" | "waiting" | "streami
+          ng";
+      12  
+     ...
+      27  // useSyncExternalStore re-renders (and can loop) on every new 
+          reference.
+      28  let snapshot: EngineActivitySnapshot = IDLE;
+      29  
+      30 +// The health store registers a re-poll here (avoids a lib → ho
+         +ok import cycle;                                               
+      31 +// in the node test env nothing registers and the edges are no-
+         +ops). Fired on                                                 
+      32 +// begin (fresher residency for the warming decision) and end (
+         +an engine that                                                 
+      33 +// died mid-run shows up in seconds, not at the next 15s tick).
+      34 +let onRunEdge: (() => void) | null = null;                     
+      35 +                                                               
+      36 +export function registerEngineActivityRefresh(fn: () => void): 
+         +void {                                                         
+      37 +  onRunEdge = fn;                                              
+      38 +}                                                              
+      39 +                                                               
+      40  function recompute() {
+      41    // The earliest still-active run is the one the chip narrates
+          : it has been
+      42    // waiting the longest, so its state is the most honest summa
+          ry.
+     ...
+      48    for (const cb of listeners) cb();
+      49  }
+      50  
+      36 -/** A streaming request left the client. Returns the id to clos
+         -e the run with. */                                             
+      37 -export function beginEngineRun(): number {                     
+      51 +/**                                                            
+      52 + * A model request left the client. Pass the same start epoch t
+         +he caller uses                                                 
+      53 + * for its own "Running… 12s" text so both timers render the sa
+         +me integer.                                                    
+      54 + * Returns the id to close the run with.                       
+      55 + */                                                            
+      56 +export function beginEngineRun(startedAt: number = Date.now()):
+         + number {                                                      
+      57    const id = nextId++;
+      39 -  runs.set(id, { phase: "waiting", startedAt: Date.now() });   
+      58 +  runs.set(id, { phase: "waiting", startedAt });               
+      59    recompute();
+      60 +  onRunEdge?.();                                               
+      61    return id;
+      62  }
+      63  
+     ...
+      73  export function endEngineRun(id: number): void {
+      74    if (!runs.delete(id)) return;
+      75    recompute();
+      76 +  onRunEdge?.();                                               
+      77  }
+      78  
+      79 +/**                                                            
+      80 + * Wrap a one-shot model call (no stream, so no first-token eve
+         +nt). The 15s                                                   
+      81 + * residency poll flips a long one-shot from "Warming up" to "T
+         +hinking" once                                                  
+      82 + * the model is resident — the poll plays the first-token role 
+         +here.                                                          
+      83 + */                                                            
+      84 +export function trackEngineCall<T>(promise: Promise<T>): Promis
+         +e<T> {                                                         
+      85 +  const id = beginEngineRun();                                 
+      86 +  return promise.finally(() => endEngineRun(id));              
+      87 +}                                                              
+      88 +                                                               
+      89  export function getEngineActivity(): EngineActivitySnapshot {
+      90    return snapshot;
+      91  }
+     ...
+      108    listeners.clear();
+      109    nextId = 1;
+      110    snapshot = IDLE;
+      111 +  onRunEdge = null;                                           
+      112  }
+
+  Thought for 5s, ran 1 shell command (ctrl+o to expand)
+
+⏺ Write(cockpit/src/lib/health.ts)
+  ⎿  Added 24 lines, removed 9 lines
+       1  import { getEffectiveConfig } from "@/lib/config";
+       2 +import { ENGINE_DOWN_FIX, modelMissingFix } from "@/lib/engineS
+         +tatus";                                                        
+       3  
+       4  export type Health =
+       4 -  | { ok: true; model: string; baseUrl: string }               
+       5    | {
+       6 +      ok: true;                                                
+       7 +      model: string;                                           
+       8 +      baseUrl: string;                                         
+       9 +      /**                                                      
+      10 +       * Whether `model` is resident in engine memory right now
+         + (from the                                                     
+      11 +       * /api/health route's /api/ps probe). Absent when the pr
+         +obe is skipped                                                 
+      12 +       * or fails — consumers must treat undefined as "don't kn
+         +ow".                                                           
+      13 +       */                                                      
+      14 +      loaded?: boolean;                                        
+      15 +    }                                                          
+      16 +  | {                                                          
+      17        ok: false;
+      18        reason: "ollama_down" | "model_missing";
+      19        model: string;
+     ...
+      22      };
+      23  
+      24  /** Strip the trailing /v1 from the OpenAI-compatible base to r
+          each native Ollama. */
+      14 -function nativeRoot(baseUrl: string) {                         
+      25 +export function nativeRoot(baseUrl: string) {                  
+      26    return baseUrl.replace(/\/v1\/?$/, "");
+      27  }
+      28  
+      29 +/** Does an Ollama tag list contain `model`, treating ":latest"
+         + as optional? */                                               
+      30 +export function modelInList(names: string[], model: string): bo
+         +olean {                                                        
+      31 +  return names.some(                                           
+      32 +    (n) => n === model || n === `${model}:latest` || n.replace(
+         +/:latest$/, "") === model                                      
+      33 +  );                                                           
+      34 +}                                                              
+      35 +                                                               
+      36  /**
+      37   * Probe the native Ollama: is it up, and is the model pulled? 
+          Defaults to the
+      38   * configured chat model; pass an override for routes that run 
+          on a DIFFERENT
+     ...
+      56      const names: string[] = (data?.models ?? []).map(
+      57        (m: { name?: string; model?: string }) => m.name ?? m.mod
+          el ?? ""
+      58      );
+      41 -    const pulled = names.some(                                 
+      42 -      (n) => n === model || n === `${model}:latest` || n.replac
+         -e(/:latest$/, "") === model                                    
+      43 -    );                                                         
+      44 -    return pulled ? { ok: true, model, baseUrl } : { ok: false,
+         - reason: "model_missing", model, baseUrl };                    
+      59 +    return modelInList(names, model)                           
+      60 +      ? { ok: true, model, baseUrl }                           
+      61 +      : { ok: false, reason: "model_missing", model, baseUrl };
+      62    } catch (e) {
+      63      return {
+      64        ok: false,
+     ...
+      75    const h = await checkHealth(modelOverride);
+      76    if (h.ok) return null;
+      77    const msg =
+      61 -    h.reason === "ollama_down"                                 
+      62 -      ? "Ollama isn't running. Start the Ollama app (macOS: ope
+         -n -a Ollama · Windows: launch Ollama from the Start menu) and t
+         -ry again."                                                     
+      63 -      : `Model "${h.model}" isn't pulled. Run: ollama pull ${h.
+         -model}`;                                                       
+      78 +    h.reason === "ollama_down" ? `${ENGINE_DOWN_FIX} and try ag
+         +ain.` : modelMissingFix(h.model);                              
+      79    return Response.json({ error: msg, reason: h.reason }, { stat
+          us: 503 });
+      80  }
+
+⏺ Write(cockpit/src/app/api/health/route.ts)
+  ⎿  Error writing file
+
+  Thought for 4s, read 1 file (ctrl+o to expand)
+
+⏺ Write(cockpit/src/app/api/health/route.ts)
+  ⎿  Added 26 lines, removed 2 lines
+       1 -import { checkHealth } from "@/lib/health";                    
+       1 +import { checkHealth, modelInList, nativeRoot, type Health } fr
+         +om "@/lib/health";                                             
+       2  
+       3  export const runtime = "nodejs";
+       4  export const dynamic = "force-dynamic";
+       5  
+       6 +// Residency probe for the Engine chip: is the configured model
+         + actually in                                                   
+       7 +// engine memory? Lets the chip say "Warming up" as a fact (col
+         +d load) instead                                                
+       8 +// of a timing guess. Kept HERE, on the 15s poll, and NOT in as
+         +sertOllamaReady                                                
+       9 +// — the per-request gate must stay a single cheap /api/tags pr
+         +obe.                                                           
+      10 +async function probeLoaded(h: Health): Promise<boolean | undefi
+         +ned> {                                                         
+      11 +  if (!h.ok) return undefined;                                 
+      12 +  try {                                                        
+      13 +    const res = await fetch(`${nativeRoot(h.baseUrl)}/api/ps`, 
+         +{                                                              
+      14 +      cache: "no-store",                                       
+      15 +      signal: AbortSignal.timeout(1500),                       
+      16 +    });                                                        
+      17 +    if (!res.ok) return undefined;                             
+      18 +    const data = await res.json();                             
+      19 +    const names: string[] = (data?.models ?? []).map(          
+      20 +      (m: { name?: string; model?: string }) => m.name ?? m.mod
+         +el ?? ""                                                       
+      21 +    );                                                         
+      22 +    return modelInList(names, h.model);                        
+      23 +  } catch {                                                    
+      24 +    return undefined; // probe failure ≠ engine failure; the ch
+         +ip falls back to time-only                                     
+      25 +  }                                                            
+      26 +}                                                              
+      27 +                                                               
+      28  export async function GET() {
+      29    // Always 200 with an { ok } flag so the client banner can re
+          ad it without
+      30    // treating a degraded engine as a failed request.
+       9 -  return Response.json(await checkHealth());                   
+      31 +  const h = await checkHealth();                               
+      32 +  const loaded = await probeLoaded(h);                         
+      33 +  return Response.json(loaded === undefined ? h : { ...h, loade
+         +d });                                                          
+      34  }
+
+⏺ Write(cockpit/src/hooks/useEngineHealth.ts)  ⎿  Added 14 lines
+       1  "use client";
+       2  
+       3  import { useSyncExternalStore } from "react";
+       4 +import { toast } from "sonner";                                
+       5  
+       6  import type { Health } from "@/lib/health";
+       7 +import { registerEngineActivityRefresh } from "@/lib/engineActi
+         +vity";                                                         
+       8  
+       9  // One shared /api/health poller per page, however many compone
+          nts subscribe
+      10  // (the Engine chip mounts twice — desktop aside + mobile top b
+          ar — and the
+      11  // HealthBanner adds a third on home/settings; before this stor
+          e each ran its
+      12  // own 15s interval). Module-level like useToolHints/usePersist
+          ed.
+      13 +//                                                             
+      14 +// The "Engine reconnected" toast lives HERE, on the store's do
+         +wn→up                                                          
+      15 +// transition, so it fires exactly once no matter how many chip
+         +s/banners are                                                  
+      16 +// mounted — per-component transition detection would triple it
+         +.                                                              
+      17  const POLL_MS = 15000;
+      18  
+      19  let health: Health | null = null;
+      20  let lastRaw = "";
+      21 +let wasDown = false;                                           
+      22  const listeners = new Set<() => void>();
+      23  let timer: ReturnType<typeof setInterval> | null = null;
+      24  let inflight = false;
+     ...
+      33    try {
+      34      const res = await fetch("/api/health", { cache: "no-store" 
+          });
+      35      const data = (await res.json()) as Health;
+      36 +    if (data.ok && wasDown) toast.success("Engine reconnected")
+         +;                                                              
+      37 +    wasDown = !data.ok;                                        
+      38      const raw = JSON.stringify(data);
+      39      // Only swap the snapshot when the payload actually changed
+           — a fresh
+      40      // object every 15s would re-render every subscriber for no
+          thing.
+     ...
+      65    };
+      66  }
+      67  
+      68 +// Run edges re-poll immediately: fresher residency for the war
+         +ming decision,                                                 
+      69 +// and an engine that died mid-run surfaces in seconds. Module-
+         +level                                                          
+      70 +// registration is safe under SSR — runs never begin on the ser
+         +ver.                                                           
+      71 +registerEngineActivityRefresh(() => void poll());              
+      72 +                                                               
+      73  /**
+      74   * The engine's last polled health, or null before the first re
+          sult lands.
+      75   * Server snapshot is null — the chip renders "Checking…" ident
+          ically on both
+
+  Thought for 14s (ctrl+o to expand)
+
+⏺ Now the chip update, the banner rewrite, and the mobile top-bar slot:
+
+⏺ Write(cockpit/src/components/EngineChip.tsx)
+  ⎿  Added 22 lines, removed 9 lines
+      14    getServerEngineActivity,
+      15    subscribeEngineActivity,
+      16  } from "@/lib/engineActivity";
+      17 -import { describeEngine, tierBlurb, tierForModel, type EngineSt
+         -ate } from "@/lib/engineStatus";                               
+      17 +import {                                                       
+      18 +  ENGINE_DOWN_FIX,                                             
+      19 +  describeEngine,                                              
+      20 +  tierBlurb,                                                   
+      21 +  tierForModel,                                                
+      22 +  type EngineState,                                            
+      23 +} from "@/lib/engineStatus";                                   
+      24  import { PRESET_BY_TAG } from "@/lib/models";
+      25  import { useEngineHealth } from "@/hooks/useEngineHealth";
+      26  
+      27  // The Engine Weather chip: an always-present pill that names t
+          he engine's
+      28  // state in plain language ("Fast · Ready", "Thinking… 6s", "Wa
+          rming up…",
+      23 -// "Off") so a silent spinner or a 40s cold start never reads a
+         -s broken.                                                      
+      24 -// Tapping expands a panel with a one-line explanation and fix 
+         -guidance; raw                                                  
+      25 -// model tags, the engine address, and RAM hints live ONLY behi
+         -nd the                                                         
+      26 -// Advanced expander (master plan success measure 7).          
+      29 +// "Not running") so a silent spinner or a 40s cold start never
+         + reads as                                                      
+      30 +// broken. Tapping expands a panel with a one-line explanation 
+         +and fix                                                        
+      31 +// guidance; raw model tags, the engine address, and RAM hints 
+         +live ONLY                                                      
+      32 +// behind the Advanced expander (master plan success measure 7)
+         +.                                                              
+      33  
+      34  const DOT_CLASS: Record<EngineState, string> = {
+      35    checking: "bg-muted-foreground/40",
+     ...
+      45    thinking: "Answering a request right now.",
+      46    warming:
+      47      "Loading the model into memory — the first run after a brea
+          k can take a while. It speeds up once warm.",
+      42 -  offline:                                                     
+      43 -    "The local engine isn't running. Open the Ollama app and th
+         -is fixes itself in a few seconds.",                            
+      48 +  offline: `${ENGINE_DOWN_FIX}. This chip goes green by itself 
+         +once it's back.`,                                              
+      49    "needs-setup":
+      50      "The chosen model isn't installed yet. Open Settings → Mode
+          l to pick an installed one, or pull it below.",
+      51  };
+     ...
+      74      tier,
+      75      activity: activity.phase,
+      76      elapsedMs: activity.startedAt == null ? 0 : Math.max(0, now
+           - activity.startedAt),
+      77 +    modelLoaded: health?.ok ? health.loaded : undefined,       
+      78    });
+      79  
+      80    const preset = health ? PRESET_BY_TAG[health.model] : undefin
+          ed;
+     ...
+       91              className
+       92            )}
+       93          >
+       88 -          <span aria-hidden className={cn("h-2 w-2 shrink-0 ro
+          -unded-full", DOT_CLASS[status.state])} />                     
+       94 +          <span                                               
+       95 +            aria-hidden                                       
+       96 +            className={cn("h-2 w-2 shrink-0 rounded-full", DOT
+          +_CLASS[status.state])}                                        
+       97 +          />                                                  
+       98            <span className="truncate">{status.label}</span>
+       99          </button>
+      100        </DropdownMenuTrigger>
+     ...
+      105          </div>
+      106          <p className="mt-1.5 text-xs leading-relaxed text-mute
+           d-foreground">{blurb}</p>
+      107  
+       99 -        {status.state === "needs-setup" && health && !health.o
+          -k ? (                                                         
+      108 +        {health && !health.ok && health.reason === "model_miss
+          +ing" ? (                                                      
+      109            <p className="mt-2 rounded-md bg-muted px-2 py-1.5 f
+           ont-mono text-[11px] text-muted-foreground">
+      110              ollama pull {health.model}
+      111            </p>
+     ...
+      141              ) : null}
+      142            </dl>
+      143          ) : null}
+      144 +                                                              
+      145 +        <p className="mt-2.5 border-t border-border pt-2 text-
+          +[11px] text-muted-foreground">                                
+      146 +          Powered by local Gemma — runs privately on this mach
+          +ine.                                                          
+      147 +        </p>                                                  
+      148        </DropdownMenuContent>
+      149      </DropdownMenu>
+      150    );
+
+⏺ Write(cockpit/src/components/HealthBanner.tsx)
+  ⎿  Added 13 lines, removed 40 lines
+       1  "use client";
+       2  
+       3 -import { useEffect, useRef, useState } from "react";           
+       3  import { AlertTriangle, CheckCircle2 } from "lucide-react";
+       5 -import { toast } from "sonner";                                
+       4  
+       5  import { Alert, AlertDescription, AlertTitle } from "@/componen
+          ts/ui/alert";
+       6 +import { ENGINE_DOWN_FIX, modelMissingFix } from "@/lib/engineS
+         +tatus";                                                        
+       7 +import type { Health } from "@/lib/health";                    
+       8 +import { useEngineHealth } from "@/hooks/useEngineHealth";     
+       9  
+       9 -export type Health =                                           
+      10 -  | { ok: true; model: string; baseUrl: string }               
+      11 -  | {                                                          
+      12 -      ok: false;                                               
+      13 -      reason: "ollama_down" | "model_missing";                 
+      14 -      model: string;                                           
+      15 -      baseUrl: string;                                         
+      16 -      detail?: string;                                         
+      17 -    };                                                         
+      10 +export type { Health } from "@/lib/health";                    
+      11  
+      12  /**
+      13   * Shows a banner when the local engine is unavailable (Ollama 
+          down or the
+      21 - * model not pulled). Polls /api/health. Pass `initial` from a 
+         -server component                                               
+      22 - * to avoid a first-render flash; pass `showWhenOk` to also con
+         -firm readiness.                                                
+      14 + * model not pulled). Health comes from the shared useEngineHea
+         +lth store (one                                                 
+      15 + * poller per page, shared with the Engine chip); the "Engine r
+         +econnected"                                                    
+      16 + * toast lives in that store too, so it fires once app-wide. Pa
+         +ss `initial`                                                   
+      17 + * from a server component to avoid a first-render flash; pass 
+         +`showWhenOk`                                                   
+      18 + * to also confirm readiness.                                  
+      19   */
+      20  export function HealthBanner({
+      21    initial,
+     ...
+      24    initial?: Health;
+      25    showWhenOk?: boolean;
+      26  }) {
+      31 -  const [health, setHealth] = useState<Health | null>(initial ?
+         -? null);                                                       
+      32 -  const wasDownRef = useRef(initial ? !initial.ok : false);    
+      27 +  const polled = useEngineHealth();                            
+      28 +  const health = polled ?? initial ?? null;                    
+      29  
+      34 -  useEffect(() => {                                            
+      35 -    let active = true;                                         
+      36 -    const load = async () => {                                 
+      37 -      try {                                                    
+      38 -        const res = await fetch("/api/health", { cache: "no-sto
+         -re" });                                                        
+      39 -        const data = (await res.json()) as Health;             
+      40 -        if (!active) return;                                   
+      41 -        setHealth(data);                                       
+      42 -        // The poll auto-recovers; confirm the moment the engin
+         -e comes back.                                                  
+      43 -        if (data.ok && wasDownRef.current) toast.success("Engin
+         -e reconnected");                                               
+      44 -        wasDownRef.current = !data.ok;                         
+      45 -      } catch {                                                
+      46 -        /* leave the last known state */                       
+      47 -      }                                                        
+      48 -    };                                                         
+      49 -    if (!initial) load();                                      
+      50 -    const id = setInterval(load, 15000);                       
+      51 -    return () => {                                             
+      52 -      active = false;                                          
+      53 -      clearInterval(id);                                       
+      54 -    };                                                         
+      55 -  }, [initial]);                                               
+      56 -                                                               
+      30    if (!health) return null;
+      31  
+      32    if (health.ok) {
+     ...
+      49        <AlertTitle>{isDown ? "Engine offline" : "Model not pulle
+          d"}</AlertTitle>
+      50        <AlertDescription>
+      51          {isDown
+      79 -          ? "Ollama isn't running. Start the Ollama app (macOS:
+         - open -a Ollama · Windows: Start menu) — this clears automatica
+         -lly once it's back."                                           
+      80 -          : `The model "${health.model}" isn't pulled yet. Run:
+         - ollama pull ${health.model} — this clears once it's ready.`}  
+      52 +          ? `${ENGINE_DOWN_FIX} — this clears automatically onc
+         +e it's back.`                                                  
+      53 +          : `${modelMissingFix(health.model)} — this clears onc
+         +e it's ready.`}                                                
+      54        </AlertDescription>
+      55      </Alert>
+      56    );
+
+  Thought for 7s (ctrl+o to expand)
+
+⏺ Now placement (Sidebar restructure + top-bar slot) and the streaming-hook
+  instrumentation:
+
+⏺ Update(cockpit/src/components/Sidebar.tsx)
+  ⎿  Added 14 lines, removed 5 lines
+      41        <div className="flex-1 overflow-y-auto px-3 pb-3">
+      42          <SidebarNav />
+      43        </div>
+      44 -                                                               
+      45 -      <div className="border-t border-border px-4 py-3 text-xs 
+         -text-muted-foreground">                                        
+      46 -        Powered by local Gemma 4                               
+      47 -      </div>                                                   
+      44      </>
+      45    );
+      46  
+      47    return (
+      48      <>
+      53 -      <MobileSidebar>{content}</MobileSidebar>                 
+      49 +      {/* On mobile the chip lives in the always-visible top ba
+         +r, NOT inside                                                  
+      50 +          the drawer — so engine state is readable without open
+         +ing the menu,                                                  
+      51 +          and the chip's popover never nests inside the drawer'
+         +s modal Dialog. */}                                            
+      52 +      <MobileSidebar statusSlot={<EngineChip />}>              
+      53 +        {content}                                              
+      54 +        <div className="border-t border-border px-4 py-3 text-x
+         +s text-muted-foreground">                                      
+      55 +          Powered by local Gemma 4                             
+      56 +        </div>                                                 
+      57 +      </MobileSidebar>                                         
+      58        <aside
+      59          aria-label="Sidebar"
+      60          className="hidden w-60 shrink-0 flex-col border-r borde
+          r-border/70 glass md:flex"
+      61        >
+      62          {content}
+      63 +        {/* The chip replaces the static "Powered by local Gemm
+         +a 4" line here;                                                
+      64 +            that privacy phrase now lives inside the chip's pan
+         +el. */}                                                        
+      65 +        <div className="border-t border-border px-3 py-2.5">   
+      66 +          <EngineChip className="w-full" />                    
+      67 +        </div>                                                 
+      68        </aside>
+      69      </>
+      70    );
+
+⏺ Update(cockpit/src/components/Sidebar.tsx)
+  ⎿  Added 1 line
+       5  import { ThemeToggle } from "@/components/theme-toggle";
+       6  import { ProjectSwitcher } from "@/components/ProjectSwitcher";
+       7  import { CommandHint } from "@/components/CommandHint";
+       8 +import { EngineChip } from "@/components/EngineChip";          
+       9  import { SidebarNav } from "@/components/SidebarNav";
+      10  import { MobileSidebar } from "@/components/MobileSidebar";
+      11  
+
+⏺ Update(cockpit/src/components/MobileSidebar.tsx)
+  ⎿  Added 9 lines, removed 1 line
+      12   * — focus trap, scroll lock, aria-modal, Esc, and focus-return
+           come for free.
+      13   * The content itself is server-rendered and passed in.
+      14   */
+      15 -export function MobileSidebar({ children }: { children: React.R
+         -eactNode }) {                                                  
+      15 +export function MobileSidebar({                                
+      16 +  children,                                                    
+      17 +  statusSlot,                                                  
+      18 +}: {                                                           
+      19 +  children: React.ReactNode;                                   
+      20 +  /** Right-aligned top-bar slot (the Engine chip) — visible wi
+         +thout opening the drawer. */                                   
+      21 +  statusSlot?: React.ReactNode;                                
+      22 +}) {                                                           
+      23    const [open, setOpen] = useState(false);
+      24  
+      25    return (
+     ...
+      32            <ShieldCheck className="h-[18px] w-[18px] text-muted-
+          foreground" />
+      33            Haven Desk
+      34          </span>
+      35 +        {statusSlot ? <div className="ml-auto min-w-0 pr-1">{st
+         +atusSlot}</div> : null}                                        
+      36        </div>
+      37  
+      38        <Dialog open={open} onOpenChange={setOpen}>
+
+  Thought for 7s (ctrl+o to expand)
+
+⏺ Update(cockpit/src/hooks/useAiTool.ts)
+  ⎿  Added 1 line
+      2  
+      3  import { useCallback, useEffect, useRef, useState } from "react"
+         ;
+      4  import { ERROR_SENTINEL } from "@/lib/ai/sentinel";
+      5 +import { beginEngineRun, endEngineRun, markEngineFirstToken } fr
+        +om "@/lib/engineActivity";                                      
+      6  
+      7  export type AiToolStatus = "idle" | "streaming" | "done" | "erro
+         r";
+      8  
+
+⏺ Update(cockpit/src/hooks/useAiTool.ts)
+  ⎿  Added 3 lines
+      62      timerRef.current = setInterval(() => setElapsedMs(Date.now(
+          ) - startedAt), 250);
+      63      const ctrl = new AbortController();
+      64      abortRef.current = ctrl;
+      65 +    // Same epoch as the local timer, so the Engine chip and th
+         +e per-tool                                                     
+      66 +    // "Running… 12s" text render the same integer.            
+      67 +    const runId = beginEngineRun(startedAt);                   
+      68      try {
+      69        const res = await fetch(url, {
+      70          method: "POST",
+
+⏺ Update(cockpit/src/hooks/useAiTool.ts)
+  ⎿  Added 1 line
+      91        while (true) {
+      92          const { done, value } = await reader.read();
+      93          if (done) break;
+      94 +        markEngineFirstToken(runId);                           
+      95          acc += decoder.decode(value, { stream: true });
+      96          // The server may inject an in-band error after partial
+           output.
+      97          if (acc.includes(ERROR_SENTINEL)) {
+
+⏺ Update(cockpit/src/hooks/useAiTool.ts)
+  ⎿  Added 1 line
+      112        setStatus("error");
+      113        return false;
+      114      } finally {
+      115 +      endEngineRun(runId);                                    
+      116        abortRef.current = null;
+      117        if (timerRef.current) {
+      118          clearInterval(timerRef.current);
+
+  Thought for 51s, ran 5 shell commands (ctrl+o to expand)
+
+⏺ Update(cockpit/src/components/EngineChip.tsx)
+  ⎿  Added 3 lines, removed 1 line
+      60    const [advancedOpen, setAdvancedOpen] = useState(false);
+      61  
+      62    // Tick once a second while a run is active so "Thinking… 6s"
+           counts up.
+      63 +  // No sync setState here (react-hooks/set-state-in-effect): a
+         + stale `now`                                                   
+      64 +  // can only LAG startedAt, and the Math.max(0, …) clamp below
+         + renders that                                                  
+      65 +  // first second as a clean "Thinking…" until the first tick l
+         +ands.                                                          
+      66    const [now, setNow] = useState(() => Date.now());
+      67    useEffect(() => {
+      68      if (activity.phase === "idle") return;
+      66 -    setNow(Date.now());                                        
+      69      const id = setInterval(() => setNow(Date.now()), 1000);
+      70      return () => clearInterval(id);
+      71    }, [activity.phase]);
+
+  Thought for 11s (ctrl+o to expand)
+
+⏺ Now the e2e spec. Checking conventions first (viewport handling, mock
+  patterns):
+
+  Thought for 27s, read 1 file (ctrl+o to expand)
+
+⏺ Playwright runs its own isolated server on :3100 — no clash with the
+  maintainer's live :3000. Checking the leanest existing streaming-mock pattern
+  to reuse:
+
+  Thought for 10s, read 1 file (ctrl+o to expand)
+
+⏺ Writing the e2e spec with these patterns:
+
+⏺ Write(cockpit/e2e/engine-chip.spec.ts)
+  ⎿  Wrote 125 lines to cockpit/e2e/engine-chip.spec.ts
+       1 import { test, expect, type Page } from "@playwright/test";
+       2 
+       3 // The Engine Weather chip: always-present plain-language status
+       4 // health so the specs are deterministic with or without a live 
+         engine.
+       5 
+       6 const OK_HEALTH = {
+       7   ok: true,
+       9   baseUrl: "http://localhost:11434/v1",
+      10   loaded: true,
+     … +136 lines (ctrl+o to expand)
+
+  Thought for 5s, ran 1 shell command (ctrl+o to expand)
+
+⏺ Lint clean, all 5 new e2e green on first run. Now full regression — the entire
+  e2e suite plus a production build:
+
+  Thought for 9s, ran 1 shell command (ctrl+o to expand)
+
+⏺ Those 3 failures are in seeded-template tests — this fresh checkout's DB was
+  never seeded (db:push only). Seeding and re-running:
+
+  Thought for 31s, called playwright 2 times, ran 4 shell commands (ctrl+o to expand)
+⏺ Chip is live: "Fast · Ready" in the sidebar footer. Opening the panel and
+  Advanced expander:
+
+  Thought for 41s, called playwright 11 times, ran 2 shell commands (ctrl+o to expand)
+
+⏺ agent-codex:codex-researcher(Codex hostile review: engine chip branch)
+  ⎿  Backgrounded agent (↓ to manage · ctrl+o to expand)
+
+  Thought for 1m 16s, listed 1 directory, ran 1 shell command (ctrl+o to expand)
+
+⏺ agent-codex:codex-researcher(Codex design debate: universal result bar)
+  ⎿  Backgrounded agent (↓ to manage · ctrl+o to expand)
+
+  Thought for 11s (ctrl+o to expand)
+
+  Thought for 30s, searched for 1 pattern, read 1 file (ctrl+o to expand)
+
+⏺ Safe to edit — the dmg embeds at build time. Applying both fixes:
+
+⏺ Update(site/install.sh)
+  ⎿  Added 13 lines
+      52      ;;
+      53  esac
+      54  
+      55 +# Command Line Tools first: a bare macOS ships /usr/bin/git as 
+         +a SHIM that                                                    
+      56 +# pops a GUI installer and exits non-zero — `has_cmd git` passe
+         +s, then the                                                    
+      57 +# clone dies mid-script with no guidance. Check the real toolch
+         +ain up front                                                   
+      58 +# and hand the user one clear step instead of a crash. (The Hom
+         +ebrew branch                                                   
+      59 +# below would also install CLT, but it only runs when git is MI
+         +SSING — the                                                    
+      60 +# shim hides exactly that.)                                    
+      61 +if [ "$(uname -s)" = "Darwin" ] && ! xcode-select -p >/dev/null
+         + 2>&1; then                                                    
+      62 +  note "Apple's Command Line Tools are needed first (they provi
+         +de Git)."                                                      
+      63 +  note "A software-install window is opening — click Install an
+         +d let it finish."                                              
+      64 +  xcode-select --install >/dev/null 2>&1 || true               
+      65 +  fail "When the Command Line Tools finish installing, run this
+         + command again."                                               
+      66 +fi                                                             
+      67 +                                                               
+      68  if ! has_cmd git; then
+      69    if ! has_cmd brew; then
+      70      note "Homebrew is missing. Installing Homebrew first."
+
+⏺ Update(site/install.sh)
+  ⎿  Added 4 lines, removed 1 line
+      107  
+      108  if has_cmd docker && ! docker info >/dev/null 2>&1; then
+      109    note "Starting Docker Desktop. Accept any first-run prompts 
+           if they appear."
+      110 -  open -a Docker >/dev/null 2>&1 || true                      
+      110 +  # `docker desktop start` is the reliable path (Docker Deskto
+          +p 4.37+ CLI);                                                 
+      111 +  # a bare `open -a Docker` has crashed the backend on some in
+          +stalls — same                                                 
+      112 +  # lesson already baked into ./haven up. -g keeps it in the b
+          +ackground.                                                    
+      113 +  docker desktop start >/dev/null 2>&1 || open -g -a Docker >/
+          +dev/null 2>&1 || true                                         
+      114    if ! wait_for_docker; then
+      115      fail "Docker Desktop did not become ready. Open Docker Des
+           ktop, finish setup, then run: cd \"$INSTALL_DIR\" && ./haven u
+           p"
+      116    fi
+
+  Ran 1 shell command (ctrl+o to expand)
+
+  Thought for 8s (ctrl+o to expand)
+
+⏺ While both Codex rounds run, scouting the deep-packs feature (task #4) — the
+  manifest shape and one shipped pack as the template:
+
+  Thought for 56s, searched for 2 patterns, ran 2 shell commands (ctrl+o to expand)
+
+⏺ No test pins the moved footer text (and the full suite already passed). Status
+  while the two Codex agents finish:
+
+  Done so far this session:
+  - PR review: zero open PRs; all recent branches merged or superseded — backlog
+  clean.
+  - Engine Weather chip (feat/engine-weather-chip, commit 7bb5e9b): built
+  TDD-first after a Codex design debate, all demands reconciled (residency probe
+  on /api/health via Ollama /api/ps, 4s threshold, "Not running" wording,
+  QA-pipeline one-shot instrumentation, single-owner toast/poller, shared
+  fix-copy constants, shared timer epoch). Gates: lint ✓, 539 unit (+32), 122 
+  e2e (+5), build ✓. Live-verified on real Gemma: a cold e4b run showed "Warming
+  up… 10s" → "Fast · Ready", and loaded flipped false→true — the exact
+  master-plan moment.
+  - Installer fixes (commit ab3e437): the queued xcode-select CLT git-shim guard
+  plus the known-bad open -a Docker → docker desktop start in site/install.sh.
+
+  In flight: Codex hostile review of the chip branch (builder/verifier
+  separation) and a second Codex design debate for the universal result bar.
+  When the review lands I'll fix confirmed findings, re-gate, open the PR, and
+  merge; then proceed down the queue (result bar → deep packs → starters+Undo →
+  hero home).
+
+✻ Worked for 30m 20s
+
+⏺ Agent "Codex design debate: universal result bar" finished · 5m 59s
+
+  Thought for 27s (ctrl+o to expand)
+
+⏺ Write(/private/tmp/claude-501/-Users-ozzy-mac-Projects-haven-desk-dace/44364c2
+       1-dada-4f08-a318-2f0925fe49b1/scratchpad/result-bar-plan.md)
+  ⎿  Wrote 63 lines (ctrl+o to expand)
+
+  Thought for 21s (ctrl+o to expand)
+
+✻ Churned for 1m 20s
+
+⏺ Agent "Codex hostile review: engine chip branch" finished · 15m 10s
+
+  Thought for 1m 45s, searched for 1 pattern (ctrl+o to expand)
+
+⏺ All sites confirmed (the second /api/result-tasks call is the DB-create branch
+  — only the extract call gets wrapped). Applying the full fix set:
+
+  Thought for 27s, ran 3 shell commands (ctrl+o to expand)
+
+⏺ Verifying the QA wrap edit didn't over-match (the Python replace ran
+  unbounded):
+
+  Thought for 8s, searched for 1 pattern (ctrl+o to expand)
+⏺ All five wraps clean. Now the MED-3 one-shot wraps, LOW-4 wiring, and test
+  updates:
+
+  Thought for 5s, ran 2 shell commands (ctrl+o to expand)
+
+⏺ Now the test updates for the new surface:
+
+  Thought for 13s, ran 2 shell commands (ctrl+o to expand)
+
+⏺ Update(cockpit/e2e/engine-chip.spec.ts)
+  ⎿  Added 3 lines, removed 2 lines
+      39      await chip.click();
+      40      await expect(page.getByText("Quick answers for everyday tas
+          ks.")).toBeVisible();
+      41      await expect(page.getByText("runs privately on this machine
+          ", { exact: false })).toBeVisible();
+      42 -    // The raw tag appears only after the SECOND interaction (A
+         -dvanced).                                                      
+      42 +    // The raw tag appears only after the SECOND interaction (A
+         +dvanced —                                                      
+      43 +    // a real menuitem so keyboard users can reach it inside th
+         +e Radix menu).                                                 
+      44      await expect(page.getByText("gemma4:e4b")).toBeHidden();
+      44 -    await page.getByRole("button", { name: "Advanced" }).click(
+         -);                                                             
+      45 +    await page.getByRole("menuitem", { name: "Advanced" }).clic
+         +k();                                                           
+      46      await expect(page.getByText("gemma4:e4b")).toBeVisible();
+      47      await expect(page.getByText("~4 GB")).toBeVisible();
+      48    });
+
+  Thought for 38s, pushed to feat/engine-weather-chip, created PR #25, merged PR #25, merged PR #25, ran 3 shell commands (ctrl+o to expand)
+
+  Thought for 15s (ctrl+o to expand)
+
+⏺ Shipped — notifying the maintainer as requested, then building the result bar:
+
+⏺ PushNotification(Engine Weather chip shipped to main (PR #25): zero-jargon
+                  status pill, live-verified "Warming up→Ready" on real Gemma.
+                  542 unit/122 e2e green. Now building the universal result
+                  bar.)
+  ⎿  Not sent because you're active in this terminal.
+
+  Thought for 1m 17s, ran 6 shell commands (ctrl+o to expand)
+
+⏺ Full picture acquired. Checking the last contract details (span shape,
+  save-result pins, composer props):
+
+  Thought for 36s, searched for 1 pattern, ran 2 shell commands (ctrl+o to expand)
+
+⏺ Write(cockpit/src/lib/resultBar.test.ts)
+  ⎿  Wrote 108 lines to cockpit/src/lib/resultBar.test.ts
+       1 import { describe, expect, it } from "vitest";
+       2 
+       3 import { QUICK_ACTIONS } from "./quickActions";
+       4 import {
+       5   SMART_GUIDE_TASK_KEY,
+       6   emailableQuickAction,
+       7   packSmartGuideHandoff,
+       8   readSmartGuideHandoff,
+       9   resultBarButtons,
+      10 } from "./resultBar";
+     … +111 lines (ctrl+o to expand)
+
+⏺ Write(cockpit/src/lib/resultBar.ts)
+  ⎿  Wrote 97 lines to cockpit/src/lib/resultBar.ts
+       1 // Pure rules for the universal result bar: which outcome button
+       2 // which everyday tool's answer. One matrix, decided in the desi
+         gn round and
+       3 // pinned by resultBar.test.ts, instead of four hand-rolled row 
+       4 // had already drifted (three "Save it:"/"Use it:" variants befo
+         re this).
+       6 import type { QuickActionCategory } from "@/lib/quickActions";
+       7 
+       8 export type ResultBarSurface =
+      10   | "email-writer"
+     … +116 lines (ctrl+o to expand)
+
+  Thought for 22s, listed 1 directory, ran 1 shell command (ctrl+o to expand)
+
+⏺ Verifying the generated regex escaping (backslash-in-Python risk) and adding
+  the overlap tests:
+
+  Thought for 5s, ran 1 shell command (ctrl+o to expand)
+
+⏺ Escaping landed correctly. Appending the overlap tests, then wiring the lean
+  settings read + flag hook:
+
+  Thought for 6s, searched for 1 pattern, ran 2 shell commands (ctrl+o to expand)
+
+⏺ 11/11. Now the lean settings branch, the flag hook, and the bundle-route
+  overlap merge:
+
+⏺ Write(cockpit/src/hooks/useSmartGuideFlag.ts)
+  ⎿  Wrote 66 lines to cockpit/src/hooks/useSmartGuideFlag.ts
+       1 "use client";
+       3 import { useSyncExternalStore } from "react";
+       4 
+       5 // Module-level store for the Smart Guide enabled flag (useToolH
+       6 // one lean GET per page however many result bars mount. The lea
+         n branch on
+         he full GET
+       8 // probes the engine, which every everyday page must NOT pay for
+          a flag read.
+      10 let fetched = false;
+     … +64 lines (ctrl+o to expand)
+
+⏺ Update(cockpit/src/app/api/settings/route.ts)
+  ⎿  Added 12 lines, removed 1 line
+       8  
+       9  const PERSONAS = new Set(["household", "small-business", "stude
+          nt", "creative", "personal-admin", "skipped"]);
+      10  
+      11 -export async function GET() {                                  
+      11 +export async function GET(req: Request) {                      
+      12 +  // Lean read for flag consumers (the result bar's "Ask a bigg
+         +er AI" gate,                                                   
+      13 +  // the Smart Guide page): one Settings row lookup, NO engine 
+         +probe. The full                                                
+      14 +  // shape below runs getEffectiveConfig + checkHealth — with t
+         +he engine down                                                 
+      15 +  // that rides a 3s timeout, which a flag read must never pay.
+      16 +  if (new URL(req.url).searchParams.get("lean") === "1") {     
+      17 +    const s = await prisma.settings.findUnique({ where: { id: "
+         +singleton" } }).catch(() => null);                             
+      18 +    return Response.json({                                     
+      19 +      hasOwuiKey: !!s?.owuiApiKey,                             
+      20 +      smartGuideEnabled: !!s?.smartGuideEnabled,               
+      21 +    });                                                        
+      22 +  }                                                            
+      23    const [config, health] = await Promise.all([getEffectiveConfi
+          g(), checkHealth()]);
+      24    const s = await prisma.settings.findUnique({ where: { id: "si
+          ngleton" } }).catch(() => null);
+      25    return Response.json({
+
+⏺ Update(cockpit/src/app/api/smart-guide/bundle/route.ts)
+  ⎿  Added 7 lines, removed 1 line
+       1  import { prisma } from "@/lib/db";
+       2 -import { composeFrontierBundle, countWords, findSensitiveSpans 
+         -} from "@/lib/smartGuide";                                     
+       2 +import {                                                       
+       3 +  composeFrontierBundle,                                       
+       4 +  countWords,                                                  
+       5 +  dedupeSpans,                                                 
+       6 +  findLockedOverlaps,                                          
+       7 +  findSensitiveSpans,                                          
+       8 +} from "@/lib/smartGuide";                                     
+       9  
+      10  export const runtime = "nodejs";
+      11  export const dynamic = "force-dynamic";
+
+⏺ Update(cockpit/src/app/api/smart-guide/bundle/route.ts)
+  ⎿  Added 15 lines, removed 1 line
+      55  
+      56    const bundle = composeFrontierBundle({ task: t, facts });
+      57    const includedFactCount = facts.length;
+      58 -  const sensitiveSpans = findSensitiveSpans(t);                
+      58 +  // Locked-fact laundering check: memory-injected local drafts
+         + can carry a                                                   
+      59 +  // neverShare fact's content verbatim into the task text (the
+         + injection path                                                
+      60 +  // is deliberately vault-blind), so overlaps get flagged for 
+         +review right                                                   
+      61 +  // next to the email/phone/card/SSN highlights. Deterministic
+         +, best-effort.                                                 
+      62 +  const lockedValues = await prisma.memoryFact                 
+      63 +    .findMany({                                                
+      64 +      where: { neverShare: true, deletedAt: null, status: "acti
+         +ve" },                                                         
+      65 +      select: { value: true },                                 
+      66 +    })                                                         
+      67 +    .then((rows) => rows.map((r) => r.value))                  
+      68 +    .catch(() => [] as string[]);                              
+      69 +  const sensitiveSpans = dedupeSpans([                         
+      70 +    ...findSensitiveSpans(t),                                  
+      71 +    ...findLockedOverlaps(t, lockedValues),                    
+      72 +  ]);                                                          
+      73  
+      74    // No `handoff` key: a debounced preview render. Never persis
+          ts anything.
+      75    if (!handoff) {
+
+  Thought for 6s (ctrl+o to expand)
+
+⏺ Write(cockpit/src/components/tools/ResultBar.tsx)
+  ⎿  Wrote 172 lines to cockpit/src/components/tools/ResultBar.tsx
+       1 "use client";
+       2 
+       4 import { useRouter } from "next/navigation";
+       5 import { Check, Mail, Sparkles, StickyNote } from "lucide-react"
+         ;
+       7 
+       8 import { Button } from "@/components/ui/button";
+       9 import { ExtractTasksButton } from "@/components/tools/ExtractTa
+      10 import { EMAIL_BRIEF_KEY } from "@/components/email/EmailWriter"
+         ;
+     … +182 lines (ctrl+o to expand)
+
+  Thought for 54s, searched for 1 pattern, ran 3 shell commands (ctrl+o to expand)
+⏺ Now the Smart Guide wrapper (consume-and-clear + keyed remount) and composer
+  prefill:
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Update(cockpit/src/components/smart-guide/SmartGuideComposer.tsx)
+  ⎿  Error editing file
+
+  Read 1 file, ran 1 shell command (ctrl+o to expand)
+
+⏺ Update(cockpit/src/components/smart-guide/SmartGuideComposer.tsx)
+  ⎿  Added 7 lines
+      282  
+      283        <div className="space-y-1.5">
+      284          <Label htmlFor="sg-task">What do you need help with?</
+           Label>
+      285 +        {initialSource ? (                                    
+      286 +          // App-initiated prefill gets visible provenance — i
+          +t must never                                                  
+      287 +          // read as something the user typed themselves.     
+      288 +          <p className="text-xs text-muted-foreground">       
+      289 +            Brought from {initialSource} — review before you s
+          +hare.                                                         
+      290 +          </p>                                                
+      291 +        ) : null}                                             
+      292          <Textarea
+      293            id="sg-task"
+      294            rows={5}
+
+  Thought for 5s (ctrl+o to expand)
+
+⏺ All mounts in. Lint + unit sweep to catch loose ends:
+
+  Thought for 9s, ran 1 shell command (ctrl+o to expand)
+
+⏺ Lint clean, 551 unit (+9). Now the e2e updates — reading the existing spec to
+  extend:
+
+  Thought for 17s, searched for 1 pattern, read 1 file, ran 1 shell command (ctrl+o to expand)
+
+⏺ Write(cockpit/e2e/result-bar-handoff.spec.ts)
+  ⎿  Wrote 80 lines to cockpit/e2e/result-bar-handoff.spec.ts
+       1 import { test, expect, type Page } from "@playwright/test";
+       3 // The universal result bar's Smart Guide entry: "Ask a bigger A
+         I" carries the
+         ssionStorage
+         e).
+       6 
+         n", body: JSON.stringify(body) });
+       8 
+         ) {
+         hints: {} })));
+     … +96 lines (ctrl+o to expand)
+
+  Thought for 19s, searched for 1 pattern, ran 1 shell command (ctrl+o to expand)
+
+⏺ The new bar specs pass; the pre-existing smart-guide spec broke on the
+  wrapper's new flag mechanism. Checking its mocks:
+
+  Thought for 9s, ran 1 shell command (ctrl+o to expand)
+
+⏺ The old spec's glob **/api/settings doesn't match ?lean=1. One-character-class
+  fix:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Full gate run on the branch:
+
+  Thought for 23s, ran 2 shell commands (ctrl+o to expand)
+
+⏺ Lean read verified. Live browser walkthrough — running "Summarize" (organize
+  category, so the full button set should show) on real Gemma:
+
+  Thought for 7s, called playwright 6 times (ctrl+o to expand)
+
+⏺ The full bar renders on a real Gemma result — all four buttons, exactly the
+  organize-category matrix. Now the handoff:
+
+  Thought for 45s, called playwright 3 times, ran 4 shell commands (ctrl+o to expand)
+
+⏺ agent-codex:codex-researcher(Codex hostile review: result bar branch)
+  ⎿  Backgrounded agent (↓ to manage · ctrl+o to expand)
+
+  Thought for 1m 4s (ctrl+o to expand)
+
+⏺ Agent(Build Landlord + Job Search packs) Sonnet 5
+  ⎿  Backgrounded agent (↓ to manage · ctrl+o to expand)
+
+  Thought for 14s (ctrl+o to expand)
+  ⎿  Error: claude-opus-4-8[1m] is temporarily unavailable, so auto mode cannot 
+     determine the safety of ScheduleWakeup right now. Wait briefly and then try
+     this action again. If it keeps failing, continue with other tasks that 
+     don't require this action and come back to it later. Note: reading files, 
+     searching code, and other read-only operations do not require the 
+     classifier and can still be used.
+
+✻ Cooked for 11h 1m 20s
+
+✻ Claude resuming /loop wakeup (Jul 5 9:58am)
+
+⏺ Agent "Build Landlord + Job Search packs" failed: Agent terminated early due
+to an API error: You've hit your monthly spend limit · raise it at
+claude.ai/settings/usage
+
+⏺ Agent "Codex hostile review: result bar branch" failed: Agent terminated early
+due to an API error: You've hit your monthly spend limit · raise it at
+claude.ai/settings/usage  ⎿  You've hit your monthly spend limit.
+     /usage-credits to adjust your monthly spend limit.
+
+✻ Baked for 0s
+  ⎿  You've hit your monthly spend limit.
+     /usage-credits to adjust your monthly spend limit.
+
+✻ Brewed for 0s
