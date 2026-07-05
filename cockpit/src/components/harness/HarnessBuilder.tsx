@@ -26,10 +26,9 @@ const DIMENSION_BY_ID = new Map(HARNESS_DIMENSIONS.map((d) => [d.id, d]));
 const SOURCE_BY_ID = new Map(HARNESS_SOURCES.map((s) => [s.id, s]));
 
 function sourceLine(ids: readonly HarnessSourceId[]): string {
-  return ids
-    .map((id) => SOURCE_BY_ID.get(id)?.publisher)
-    .filter(Boolean)
-    .join(" · ");
+  // De-duped: two LangChain articles cite as one "LangChain", not a stutter.
+  const publishers = ids.map((id) => SOURCE_BY_ID.get(id)?.publisher).filter((p): p is string => !!p);
+  return [...new Set(publishers)].join(" · ");
 }
 
 export function HarnessBuilder() {
@@ -41,6 +40,9 @@ export function HarnessBuilder() {
   // Bumped on every note edit and review click, so an as-is verdict can never
   // land against (or keep describing) text that has since changed.
   const reviewGen = useRef(0);
+  // Synchronous re-entry lock: `checking` state lands async, so a fast
+  // double-click could fire two concurrent POSTs (ResultBar's busyRef pattern).
+  const busyRef = useRef(false);
   const notePlaceholder = usePlaceholder("harness-note");
 
   const { output, status, error, isRunning, elapsedMs, run, refine, stop } = useAiTool({
@@ -50,9 +52,12 @@ export function HarnessBuilder() {
   const secs = Math.round(elapsedMs / 1000);
 
   // Gate the finished draft (deterministic + free, mirrors the ADR flow).
+  // Generation-guarded like the as-is path: a late draft-review response must
+  // not overwrite a verdict the user has since requested for other text.
   useEffect(() => {
     if (status !== "done" || !output.trim()) return;
     let cancelled = false;
+    const gen = reviewGen.current;
     fetch("/api/harness-review", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -60,7 +65,7 @@ export function HarnessBuilder() {
     })
       .then((r) => r.json())
       .then((d) => {
-        if (!cancelled && d?.summary) {
+        if (!cancelled && gen === reviewGen.current && d?.summary) {
           setReview(d as HarnessReviewResult);
           setReviewedSource("draft");
         }
@@ -74,6 +79,7 @@ export function HarnessBuilder() {
   }, [status, output]);
 
   async function handleDraft() {
+    reviewGen.current++; // an in-flight as-is verdict must not pop up mid-draft
     setReview(null);
     setReviewedSource(null);
     await run(note);
@@ -94,6 +100,8 @@ export function HarnessBuilder() {
   // must never be discarded by an adjacent button; the panel's "reviewed as-is"
   // label already says what the verdict refers to.
   async function handleReviewAsIs() {
+    if (busyRef.current) return;
+    busyRef.current = true;
     const gen = ++reviewGen.current;
     setChecking(true);
     setReview(null);
@@ -113,6 +121,7 @@ export function HarnessBuilder() {
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Couldn't review the design.");
     } finally {
+      busyRef.current = false;
       setChecking(false);
     }
   }
