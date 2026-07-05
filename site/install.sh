@@ -52,6 +52,19 @@ case "$(uname -s)" in
     ;;
 esac
 
+# Command Line Tools first: a bare macOS ships /usr/bin/git as a SHIM that
+# pops a GUI installer and exits non-zero — `has_cmd git` passes, then the
+# clone dies mid-script with no guidance. Check the real toolchain up front
+# and hand the user one clear step instead of a crash. (The Homebrew branch
+# below would also install CLT, but it only runs when git is MISSING — the
+# shim hides exactly that.)
+if [ "$(uname -s)" = "Darwin" ] && ! xcode-select -p >/dev/null 2>&1; then
+  note "Apple's Command Line Tools are needed first (they provide Git)."
+  note "A software-install window is opening — click Install and let it finish."
+  xcode-select --install >/dev/null 2>&1 || true
+  fail "When the Command Line Tools finish installing, run this command again."
+fi
+
 if ! has_cmd git; then
   if ! has_cmd brew; then
     note "Homebrew is missing. Installing Homebrew first."
@@ -94,7 +107,10 @@ say "Installing prerequisites"
 
 if has_cmd docker && ! docker info >/dev/null 2>&1; then
   note "Starting Docker Desktop. Accept any first-run prompts if they appear."
-  open -a Docker >/dev/null 2>&1 || true
+  # `docker desktop start` is the reliable path (Docker Desktop 4.37+ CLI);
+  # a bare `open -a Docker` has crashed the backend on some installs — same
+  # lesson already baked into ./haven up. -g keeps it in the background.
+  docker desktop start >/dev/null 2>&1 || open -g -a Docker >/dev/null 2>&1 || true
   if ! wait_for_docker; then
     fail "Docker Desktop did not become ready. Open Docker Desktop, finish setup, then run: cd \"$INSTALL_DIR\" && ./haven up"
   fi
