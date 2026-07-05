@@ -11,14 +11,15 @@ Tagline: Private AI for the work of daily life.
 If you are new to the transition, read top to bottom. If you are implementing, jump to the backlog.
 
 0. [Master plan](haven-desk-master-plan.md). The unifying vision, five pillars, the resolved Smart Guide trust model, and the three-horizon feature list (2026-07-03). Where it conflicts with older sequencing, it wins. Start here.
-1. [Product narrative](haven-desk-product-narrative.md). What Haven Desk is and is not, the five personas, the local-first trust promise, and competitive positioning. Start here for the story.
-2. [2027 business plan](haven-desk-2027-business-plan.md). Commercial strategy, 2027 market thesis, target segments, product roadmap, monetization model, and go-to-market plan.
-3. [Small business early-access campaign](haven-desk-small-business-early-access-campaign.md). Draft pitch, offer, landing-page copy, outreach messages, demo script, objections, and pilot validation metrics for the first buyer wedge.
-4. [Engineering roadmap](haven-desk-engineering-roadmap.md). Staged milestones M0 to M11 with goals, dependencies, acceptance checks, and guardrails.
-5. [Persona-first UX and information architecture](haven-desk-ux-information-architecture.md). Current navigation versus the target (Today, Capture, Write, Documents, Projects, Packs, Settings), the route mapping, and the first-run onboarding flow.
-6. [Plugin and pack spec](haven-desk-plugin-pack-spec.md). The `PluginManifest` contract, the L0 to L3 maturity ladder, the permission model, the validation rules, and the first pack definitions. Pairs with the shipped code.
-7. [Monetization plan](haven-desk-monetization-plan.md). Free, Pro, solo business, team license, paid packs, and setup/support offers, with pricing labeled as assumptions to validate.
-8. [Implementation backlog](haven-desk-implementation-backlog.md). Issue-ready tasks grouped by milestone, each with scope, files, acceptance, a verify command, and a size.
+1. [OKF knowledge memory adaptation](haven-desk-okf-knowledge-memory-adaptation.md). The source document for adapting Open Knowledge Format and LLM-wiki patterns into Haven Desk's local knowledge-base memory layer (2026-07-03).
+2. [Product narrative](haven-desk-product-narrative.md). What Haven Desk is and is not, the five personas, the local-first trust promise, and competitive positioning. Start here for the story.
+3. [2027 business plan](haven-desk-2027-business-plan.md). Commercial strategy, 2027 market thesis, target segments, product roadmap, monetization model, and go-to-market plan.
+4. [Small business early-access campaign](haven-desk-small-business-early-access-campaign.md). Draft pitch, offer, landing-page copy, outreach messages, demo script, objections, and pilot validation metrics for the first buyer wedge.
+5. [Engineering roadmap](haven-desk-engineering-roadmap.md). Staged milestones M0 to M11 with goals, dependencies, acceptance checks, and guardrails.
+6. [Persona-first UX and information architecture](haven-desk-ux-information-architecture.md). Current navigation versus the target (Today, Capture, Write, Documents, Projects, Packs, Settings), the route mapping, and the first-run onboarding flow.
+7. [Plugin and pack spec](haven-desk-plugin-pack-spec.md). The `PluginManifest` contract, the L0 to L3 maturity ladder, the permission model, the validation rules, and the first pack definitions. Pairs with the shipped code.
+8. [Monetization plan](haven-desk-monetization-plan.md). Free, Pro, solo business, team license, paid packs, and setup/support offers, with pricing labeled as assumptions to validate.
+9. [Implementation backlog](haven-desk-implementation-backlog.md). Issue-ready tasks grouped by milestone, each with scope, files, acceptance, a verify command, and a size.
 
 ## Strategy source docs
 
