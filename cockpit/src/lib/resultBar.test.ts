@@ -54,6 +54,12 @@ describe("resultBarButtons", () => {
       email: false,
       biggerAi: true,
     });
+    expect(resultBarButtons("harness")).toEqual({
+      note: true,
+      tasks: true, // a harness spec is a build plan — tasks are the natural next step
+      email: false,
+      biggerAi: true, // design locally, carry the spec to the frontier agent that implements it
+    });
     expect(resultBarButtons("note")).toEqual({
       note: false, // it already IS a note
       tasks: true,

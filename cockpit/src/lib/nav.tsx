@@ -25,6 +25,7 @@ import {
   ClipboardList,
   Sparkles,
   Rocket,
+  Bot,
   Settings as SettingsIcon,
   type LucideIcon,
 } from "lucide-react";
@@ -112,6 +113,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/tools/code-review", label: "Code Review", icon: SearchCode, group: "packs", professional: true, desc: "Smell scan + AI explanation of findings.", keywords: "smells complexity big-o diff lint professional dev pack" },
   { href: "/tools/adr", label: "ADR Writer", icon: Scale, group: "packs", professional: true, desc: "Decision note → a gated MADR record.", keywords: "decision record madr architecture professional dev pack" },
   { href: "/tools/api-contract", label: "API Contract", icon: Webhook, group: "packs", professional: true, desc: "Prose → validated OpenAPI 3.1.", keywords: "openapi swagger rest endpoint yaml professional dev pack" },
+  { href: "/tools/harness-builder", label: "Harness Builder", icon: Bot, group: "packs", professional: true, desc: "Agent system → a gated harness design spec.", keywords: "agent agentic harness workflow orchestration llm loop context engineering subagent guardrails evals professional dev pack" },
 
   // Settings — meta surfaces.
   { href: "/tools/activity", label: "Activity", icon: Activity, group: "settings", desc: "A timeline of what happened.", keywords: "timeline log history" },
