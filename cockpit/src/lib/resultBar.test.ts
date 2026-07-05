@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { QUICK_ACTIONS } from "./quickActions";
 import {
+  EMAIL_BRIEF_KEY,
   SMART_GUIDE_TASK_KEY,
   emailableQuickAction,
   packSmartGuideHandoff,
@@ -103,6 +104,7 @@ describe("smart-guide handoff envelope", () => {
   });
 
   it("keeps the storage key stable", () => {
+    expect(EMAIL_BRIEF_KEY).toBe("havendesk:email-brief");
     expect(SMART_GUIDE_TASK_KEY).toBe("haven.smartGuide.task");
   });
 });

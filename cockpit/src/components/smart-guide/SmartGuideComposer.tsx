@@ -63,6 +63,7 @@ export function SmartGuideComposer({
   const [savedNote, setSavedNote] = useState(false);
   const [inFlight, setInFlight] = useState(false);
   const busyRef = useRef(false);
+  const showInitialSource = Boolean(initialSource && initialTask && task === initialTask);
 
   // Candidate facts — client-fetched (hermetic for e2e), filtered to active.
   useEffect(() => {
@@ -282,7 +283,7 @@ export function SmartGuideComposer({
 
       <div className="space-y-1.5">
         <Label htmlFor="sg-task">What do you need help with?</Label>
-        {initialSource ? (
+        {showInitialSource ? (
           // App-initiated prefill gets visible provenance — it must never
           // read as something the user typed themselves.
           <p className="text-xs text-muted-foreground">

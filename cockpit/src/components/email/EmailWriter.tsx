@@ -18,6 +18,7 @@ import { VoiceTextarea } from "@/components/tools/VoiceTextarea";
 import { Label } from "@/components/ui/label";
 import { EditHintButton } from "@/components/EditHintButton";
 import { ErrorAlert } from "@/components/ErrorAlert";
+import { EMAIL_BRIEF_KEY } from "@/lib/resultBar";
 import {
   Select,
   SelectContent,
@@ -27,10 +28,6 @@ import {
 } from "@/components/ui/select";
 
 const TONES = ["neutral", "formal", "friendly", "direct", "warm", "apologetic"];
-
-/** sessionStorage handoff key: a saved note (or other tool) drops a brief here
- * and the Email Writer prefills it on mount. */
-export const EMAIL_BRIEF_KEY = "havendesk:email-brief";
 
 export function EmailWriter() {
   const router = useRouter();

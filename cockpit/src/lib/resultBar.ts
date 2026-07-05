@@ -64,12 +64,13 @@ export function resultBarButtons(
 
 // ── Smart Guide handoff envelope ─────────────────────────────────────────────
 // "Ask a bigger AI" carries the visible result text into the composer's
-// free-text box via a one-time sessionStorage handoff (the EMAIL_BRIEF_KEY
-// pattern — not the URL: results can be long and private). The envelope also
+// free-text box via a one-time sessionStorage handoff (the same pattern as
+// Email Writer — not the URL: results can be long and private). The envelope also
 // names the source surface so the composer can show provenance ("Brought from
 // Quick Actions — review before you share") instead of the text appearing
 // user-typed.
 
+export const EMAIL_BRIEF_KEY = "havendesk:email-brief";
 export const SMART_GUIDE_TASK_KEY = "haven.smartGuide.task";
 
 export type SmartGuideHandoff = { text: string; source: string };

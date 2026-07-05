@@ -7,9 +7,9 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { ExtractTasksButton } from "@/components/tools/ExtractTasksButton";
-import { EMAIL_BRIEF_KEY } from "@/components/email/EmailWriter";
 import { deriveNoteTitle } from "@/lib/resultTitle";
 import {
+  EMAIL_BRIEF_KEY,
   SMART_GUIDE_TASK_KEY,
   packSmartGuideHandoff,
   resultBarButtons,

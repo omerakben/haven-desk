@@ -31,6 +31,10 @@ async function mockCommon(page: Page, smartGuideEnabled: SmartGuideFlagMock) {
 
 async function runReplyAction(page: Page) {
   await page.goto("/tools/quick-actions?action=reply-to-message");
+  await fillAndRunReplyAction(page);
+}
+
+async function fillAndRunReplyAction(page: Page) {
   await page.getByPlaceholder("Paste it here…").fill("hello");
   await page.getByPlaceholder(/say yes/).fill("ok");
   await page.getByRole("button", { name: "Go" }).click();
@@ -57,6 +61,8 @@ test.describe("result bar → Smart Guide handoff", () => {
     await expect(task).toHaveValue("RESULT TEXT FOR HANDOFF");
     // App-initiated prefill shows provenance — it must not read as user-typed.
     await expect(page.getByText(/Brought from Reply to a message/)).toBeVisible();
+    await task.fill("A different task I typed myself");
+    await expect(page.getByText(/Brought from/)).toHaveCount(0);
 
     // The handoff is consumed once: a fresh load starts blank.
     await page.reload();
@@ -86,12 +92,14 @@ test.describe("result bar → Smart Guide handoff", () => {
     await runReplyAction(page);
     await expect(page.getByRole("button", { name: "Ask a bigger AI" })).toHaveCount(0);
 
-    await page.goto("/settings");
+    await page.getByRole("link", { name: "Settings" }).click();
     await page.getByLabel("Enable Smart Guide").check();
     await page.getByRole("button", { name: "Save settings" }).click();
     await expect.poll(() => enabled).toBe(true);
 
-    await runReplyAction(page);
+    await page.getByRole("link", { name: "Quick Actions" }).click();
+    await page.getByRole("button", { name: "Reply to a message" }).first().click();
+    await fillAndRunReplyAction(page);
     await expect(page.getByRole("button", { name: "Ask a bigger AI" })).toBeVisible();
   });
 
